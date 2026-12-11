@@ -4,13 +4,15 @@ using UnityEngine;
 public class LimiteEscenario : MonoBehaviour
 {
     [SerializeField] ControladorPrimeraPersona controlador;
-    [SerializeField] Bounds limites = new Bounds(new Vector3(9f, 5f, 3f), new Vector3(30f, 20f, 20f));
+    // Por defecto cubre el edificio de 4 pisos del Módulo 236 y el patio/cancha al este.
+    [SerializeField] Bounds limites = new Bounds(new Vector3(30f, 8f, 33f), new Vector3(110f, 40f, 120f));
 
     Vector3 puntoInicio;
 
     void Start()
     {
         puntoInicio = transform.position;
+        if (controlador == null) controlador = GetComponent<ControladorPrimeraPersona>();
     }
 
     void Update()
