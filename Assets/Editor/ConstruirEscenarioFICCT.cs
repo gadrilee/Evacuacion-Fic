@@ -14,7 +14,8 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 // Construye automáticamente el escenario completo del Módulo 236 de la FICCT (UAGRM):
-// edificio de 4 pisos (66 x 24 m), escaleras norte y sur, aulas, laboratorios, auditorio,
+// bloque rectangular de 4 pisos (66 x 24 m) con azotea plana, pasillo interior cerrado, escaleras
+// norte y sur, baños al fondo (sur) de cada piso, laboratorios de cómputo en el Piso 3, auditorio,
 // patio/cancha como punto de encuentro, NPC, misiones, fuego, humo, señales, luces y HUD.
 // Menú: FICCT > Construir Escenario Completo.
 // Consola: Unity -batchmode -quit -projectPath . -executeMethod ConstruirEscenarioFICCT.ConstruirYGuardarBatch
@@ -411,27 +412,34 @@ public static class ConstruirEscenarioFICCT
     // ------------------------------------------------------------------ edificio
     struct Ambiente236 { public bool oeste; public float z0, z1; public string nombre; public string tipo; }
 
+    // Distribución real: baños al fondo (extremo sur) de TODOS los pisos, aulas en PB/P1/P2
+    // y laboratorios de cómputo/redes en el último piso (Piso 3).
     static List<Ambiente236> Distribucion(int piso)
     {
         var l = new List<Ambiente236>();
         void A(bool oeste, float z0, float z1, string n, string t) => l.Add(new Ambiente236 { oeste = oeste, z0 = z0, z1 = z1, nombre = n, tipo = t });
+        A(true, 0, 11, "Baños " + NombrePiso[piso], "banos");
         if (piso == 0)
         {
-            A(true, 0, 11, "Aula 236-01", "aula"); A(true, 11, 22, "Aula 236-02", "aula");
-            A(true, 22, 44, "Auditorio 236", "auditorio"); A(true, 44, 55, "Baños", "banos");
-            A(true, 55, 66, "Vestíbulo", "vestibulo");
+            A(true, 11, 22, "Aula 236-01", "aula"); A(true, 22, 44, "Auditorio 236", "auditorio");
+            A(true, 44, 55, "Aula 236-02", "aula"); A(true, 55, 66, "Vestíbulo", "vestibulo");
             A(false, 10, 22, "Decanatura FICCT", "oficina"); A(false, 22, 34, "Dirección de Carreras", "oficina");
             A(false, 34, 46, "Sala de Docentes", "oficina"); A(false, 46, 56, "Hall Este", "vestibulo");
         }
-        else
+        else if (piso < 3)
         {
             int b = piso * 10;
-            A(true, 0, 11, "Aula 236-" + (b + 1), "aula"); A(true, 11, 22, "Aula 236-" + (b + 2), "aula");
-            A(true, 22, 33, "Aula 236-" + (b + 3), "aula"); A(true, 33, 44, "Aula 236-" + (b + 4), "aula");
-            A(true, 44, 55, "Aula 236-" + (b + 5), "aula"); A(true, 55, 66, "Aula 236-" + (b + 6), "aula");
-            string lab = piso == 1 ? "Laboratorio de Cómputo 1" : (piso == 2 ? "Laboratorio de Redes y Telecom." : "Laboratorio 3 (Robótica)");
-            A(false, 10, 34, lab, "lab");
-            A(false, 34, 46, "Aula 236-" + (b + 7), "aula"); A(false, 46, 56, "Aula 236-" + (b + 8), "aula");
+            A(true, 11, 22, "Aula 236-" + (b + 1), "aula"); A(true, 22, 33, "Aula 236-" + (b + 2), "aula");
+            A(true, 33, 44, "Aula 236-" + (b + 3), "aula"); A(true, 44, 55, "Aula 236-" + (b + 4), "aula");
+            A(true, 55, 66, "Aula 236-" + (b + 5), "aula");
+            A(false, 10, 22, "Aula 236-" + (b + 6), "aula"); A(false, 22, 34, "Aula 236-" + (b + 7), "aula");
+            A(false, 34, 46, "Aula 236-" + (b + 8), "aula"); A(false, 46, 56, "Aula 236-" + (b + 9), "aula");
+        }
+        else
+        {
+            A(true, 11, 33, "Laboratorio de Cómputo 1", "lab"); A(true, 33, 55, "Laboratorio de Cómputo 2", "lab");
+            A(true, 55, 66, "Laboratorio de Robótica", "lab");
+            A(false, 10, 34, "Laboratorio de Redes y Telecom.", "lab"); A(false, 34, 56, "Laboratorio de Cómputo 3", "lab");
         }
         return l;
     }
@@ -496,25 +504,33 @@ public static class ConstruirEscenarioFICCT
             if (abierto) (a.oeste ? oesteHuecos : esteHuecos).Add(new Vector2(a.z0 + 0.3f, a.z1 - 0.3f));
             else
             {
+                bool doble = a.tipo == "lab" || a.tipo == "auditorio";
+                // El acceso norte del Lab. de Cómputo 1 lleva la puerta cortahumo (misión) en vez de la de madera.
+                bool cortahumo = p == 3 && a.nombre.Contains("Cómputo 1");
                 float zPuerta = a.z1 - 2f;
                 (a.oeste ? oesteHuecos : esteHuecos).Add(Hueco(zPuerta));
-                PuertaMadera(g, xMuro, zPuerta, y, a.oeste);
-                if (a.tipo == "lab" || a.tipo == "auditorio")
+                if (doble) { if (!cortahumo) PuertaDoble(g, xMuro, zPuerta, y, a.oeste); }
+                else PuertaMadera(g, xMuro, zPuerta, y, a.oeste);
+                PlacaPuerta(g, a, xMuro, zPuerta, y);
+                if (a.tipo == "aula" || a.tipo == "lab") Mural(g, a.oeste, xMuro, zPuerta - 1.5f, y);
+                if (doble)
                 {
                     float z2 = a.z0 + 2f;
                     (a.oeste ? oesteHuecos : esteHuecos).Add(Hueco(z2));
-                    PuertaMadera(g, xMuro, z2, y, a.oeste);
+                    PuertaDoble(g, xMuro, z2, y, a.oeste);
                 }
             }
             // Muro divisorio al final del ambiente.
             if (a.oeste && a.z1 < Largo) MuroX(g, a.z1, 0f, 10f, y, "ParedBlanca");
             if (!a.oeste && a.z1 <= 56f) MuroX(g, a.z1, 14f, Ancho, y, "ParedBlanca");
             Mobiliario(g, a, y);
-            Texto3D(a.nombre, new Vector3(a.oeste ? 9.85f : 14.15f, y + 2.55f, a.z1 - 2f), Quaternion.Euler(0f, a.oeste ? 90f : -90f, 0f), 2.2f, new Color(0.1f, 0.15f, 0.4f), g);
-            // Luz del ambiente.
+            // Luz del ambiente con luminarias fluorescentes de doble tubo.
             Vector3 c = new Vector3(a.oeste ? 5f : 19f, y + 2.9f, (a.z0 + a.z1) / 2f);
             lucesNormales.Add(Luz("Luz_" + a.nombre, c, new Color(1f, 0.97f, 0.9f), 2.2f, 11f, g));
-            lamparas.Add(CajaCentro("Lampara", c + Vector3.up * 0.12f, new Vector3(1.2f, 0.05f, 0.3f), "Lampara", g, false).GetComponent<Renderer>());
+            float largoAmb = a.z1 - a.z0;
+            int nLum = largoAmb > 15f ? 3 : 2;
+            for (int k = 0; k < nLum; k++)
+                Fluorescente(g, new Vector3(c.x, y + 3f, a.z0 + largoAmb * (k + 0.5f) / nLum), false);
         }
         // Muro sur de la banda este (contra la escalera sur): z=10 ya lo cubren las aulas; muro norte de escalera sur:
         MuroX(g, 10f, 14f, Ancho, y, "ParedBlanca");
@@ -525,13 +541,19 @@ public static class ConstruirEscenarioFICCT
         Vector2 accesoNorte = p == 0 ? new Vector2(64f, 65.8f) : (impar2 ? new Vector2(56.2f, 58f) : new Vector2(64f, 65.8f));
         esteHuecos.Add(accesoSur); esteHuecos.Add(accesoNorte);
         MuroZ(g, 14f, 0f, Largo, y, "ParedBlanca", esteHuecos.ToArray());
+        DetallesPasillo(g, y, oesteHuecos, esteHuecos);
+        // Cielo raso blanco plano (deja libres los huecos de las escaleras).
+        Caja("CieloRaso_Oeste", new Vector3(0.1f, y + 3.02f, 0.1f), new Vector3(9.9f, y + 3.05f, Largo - 0.1f), "Techo", g, false);
+        Caja("CieloRaso_Este", new Vector3(14.1f, y + 3.02f, 10.1f), new Vector3(Ancho - 0.1f, y + 3.05f, 55.9f), "Techo", g, false);
 
         // Luces del pasillo cada 11 m.
         for (float z = 5.5f; z < Largo; z += 11f)
         {
             Vector3 c = new Vector3(12f, y + 2.9f, z);
             lucesNormales.Add(Luz("Luz_Pasillo", c, new Color(1f, 0.97f, 0.9f), 1.8f, 9f, g));
-            lamparas.Add(CajaCentro("Lampara_Pasillo", c + Vector3.up * 0.12f, new Vector3(0.3f, 0.05f, 1.2f), "Lampara", g, false).GetComponent<Renderer>());
+            Fluorescente(g, new Vector3(12f, y + 3f, z - 2.7f), true);
+            Fluorescente(g, new Vector3(12f, y + 3f, z), true);
+            Fluorescente(g, new Vector3(12f, y + 3f, z + 2.7f), true);
         }
         // Luces de emergencia (se encienden al cortar la luz) y balizas rojas de alarma.
         foreach (float z in new[] { 8f, 25f, 41f, 58f })
@@ -580,17 +602,90 @@ public static class ConstruirEscenarioFICCT
         return s;
     }
 
-    static void PuertaMadera(Transform g, float xMuro, float zCentro, float y, bool oeste)
+    // Hoja de madera café oscuro abierta contra el marco, con vidrio vertical angosto (sin colisión).
+    static void HojaPuerta(Transform g, float xMuro, float zBorde, float haciaDentro, float y, bool oeste, float anchoHoja)
     {
-        // Hoja abierta contra la pared, sin colisión para no estorbar a nadie.
         float lado = oeste ? -1f : 1f;
-        var hoja = Caja("Puerta_Madera", new Vector3(xMuro + lado * 0.1f, y, zCentro + AnchoPuerta / 2f - 0.05f), new Vector3(xMuro + lado * 1.0f, y + 2.2f, zCentro + AnchoPuerta / 2f), "Madera", g, false);
-        hoja.name = "Puerta_Madera_Abierta";
-        CajaCentro("Vidrio_Puerta", hoja.transform.position + Vector3.up * 0.5f, new Vector3(0.4f, 0.5f, 0.07f), "Vidrio", g, false);
+        float z = zBorde + haciaDentro * 0.03f;
+        Caja("Puerta_Madera_Abierta", new Vector3(xMuro + lado * 0.1f, y, z - 0.025f), new Vector3(xMuro + lado * (0.1f + anchoHoja), y + 2.2f, z + 0.025f), "Madera", g, false);
+        CajaCentro("Vidrio_Vertical", new Vector3(xMuro + lado * (0.1f + anchoHoja * 0.7f), y + 1.35f, z), new Vector3(0.12f, 0.9f, 0.06f), "Vidrio", g, false);
     }
 
-    // Fachada de bloque universitario rectangular: antepechos gris claro y franjas horizontales
-    // continuas de ventanas con montantes de aluminio; celosías en los baños del fondo (sur).
+    static void PuertaMadera(Transform g, float xMuro, float zCentro, float y, bool oeste)
+    {
+        HojaPuerta(g, xMuro, zCentro + AnchoPuerta / 2f, -1f, y, oeste, 0.9f);
+    }
+
+    // Puerta doble (laboratorios y auditorio).
+    static void PuertaDoble(Transform g, float xMuro, float zCentro, float y, bool oeste)
+    {
+        HojaPuerta(g, xMuro, zCentro + AnchoPuerta / 2f, -1f, y, oeste, 0.78f);
+        HojaPuerta(g, xMuro, zCentro - AnchoPuerta / 2f, 1f, y, oeste, 0.78f);
+    }
+
+    // Placa azul cuadrada sobre la puerta (236 / número) visible desde el pasillo.
+    static void PlacaPuerta(Transform g, Ambiente236 a, float xMuro, float zPuerta, float y)
+    {
+        bool esAula = a.nombre.StartsWith("Aula 236-");
+        float ancho = esAula ? 0.45f : 1.5f;
+        float xc = a.oeste ? xMuro + 0.12f : xMuro - 0.12f;
+        CajaCentro("Placa_Azul", new Vector3(xc, y + 2.62f, zPuerta), new Vector3(0.03f, 0.4f, ancho), "PlacaAzul", g, false);
+        string txt = esAula ? "236\n" + a.nombre.Substring(9) : a.nombre;
+        var t = Texto3D(txt, new Vector3(a.oeste ? xc + 0.025f : xc - 0.025f, y + 2.62f, zPuerta), Quaternion.Euler(0f, a.oeste ? -90f : 90f, 0f), 1.4f, Color.white, g);
+        t.rectTransform.sizeDelta = new Vector2(ancho - 0.04f, 0.38f);
+        t.enableAutoSizing = true; t.fontSizeMin = 0.2f; t.fontSizeMax = 1.4f;
+    }
+
+    // Mural (pizarra de avisos) azul angosto junto a la puerta.
+    static void Mural(Transform g, bool oeste, float xMuro, float z, float y)
+    {
+        float xc = oeste ? xMuro + 0.12f : xMuro - 0.12f;
+        CajaCentro("Mural_Azul", new Vector3(xc, y + 1.5f, z), new Vector3(0.03f, 1.0f, 0.5f), "MuralAzul", g, false);
+        for (int i = 0; i < 3; i++)
+            CajaCentro("Aviso_Papel", new Vector3(oeste ? xc + 0.02f : xc - 0.02f, y + 1.22f + i * 0.28f, z + (i % 2 == 0 ? -0.08f : 0.08f)), new Vector3(0.01f, 0.2f, 0.16f), "Linea", g, false);
+    }
+
+    // Luminaria fluorescente de doble tubo; los tubos se apagan con el corte de luz.
+    static void Fluorescente(Transform g, Vector3 c, bool alongZ)
+    {
+        Vector3 caja = alongZ ? new Vector3(0.32f, 0.05f, 1.25f) : new Vector3(1.25f, 0.05f, 0.32f);
+        CajaCentro("Luminaria_Fluorescente", c, caja, "Techo", g, false);
+        Vector3 sep = alongZ ? new Vector3(0.08f, 0f, 0f) : new Vector3(0f, 0f, 0.08f);
+        Vector3 tubo = alongZ ? new Vector3(0.035f, 0.035f, 1.2f) : new Vector3(1.2f, 0.035f, 0.035f);
+        foreach (float s in new[] { -1f, 1f })
+            lamparas.Add(CajaCentro("Tubo_Fluorescente", c + sep * s + Vector3.down * 0.04f, tubo, "Lampara", g, false).GetComponent<Renderer>());
+    }
+
+    // Pasillo interior cerrado: zócalo gris oscuro, ventanas altas (transom) con marco de aluminio
+    // y tuberías rojas contra incendio en las esquinas y a lo largo del cielo raso.
+    static void DetallesPasillo(Transform g, float y, List<Vector2> huecosOeste, List<Vector2> huecosEste)
+    {
+        Transform d = Grupo("Detalles_Pasillo", g);
+        foreach (var (xCara, huecos) in new[] { (10.115f, huecosOeste), (13.885f, huecosEste) })
+        {
+            foreach (Vector2 s in Segmentos(0.1f, Largo - 0.1f, huecos, 0f))
+                CajaCentro("Zocalo_Gris", new Vector3(xCara, y + 0.06f, (s.x + s.y) / 2f), new Vector3(0.03f, 0.12f, s.y - s.x), "Zocalo", d, false);
+            foreach (Vector2 s in Segmentos(0.4f, Largo - 0.4f, huecos, 0.45f))
+            {
+                float L = s.y - s.x;
+                if (L < 1f) continue;
+                int n = Mathf.CeilToInt(L / 2.8f);
+                float w = L / n;
+                for (int k = 0; k < n; k++)
+                {
+                    float zc = s.x + w * (k + 0.5f);
+                    CajaCentro("Ventana_Alta", new Vector3(xCara, y + 2.68f, zc), new Vector3(0.02f, 0.4f, w - 0.12f), "Vidrio", d, false);
+                    CajaCentro("Marco_Aluminio", new Vector3(xCara, y + 2.46f, zc), new Vector3(0.035f, 0.04f, w - 0.08f), "Aluminio", d, false);
+                    CajaCentro("Marco_Aluminio", new Vector3(xCara, y + 2.9f, zc), new Vector3(0.035f, 0.04f, w - 0.08f), "Aluminio", d, false);
+                }
+            }
+        }
+        foreach (float zc in new[] { 0.3f, Largo - 0.3f })
+            foreach (float xc in new[] { 10.3f, 13.7f })
+                Tubo("Tuberia_Incendio", new Vector3(xc, y, zc), new Vector3(xc, y + 3.02f, zc), 0.1f, "TuberiaRoja", d);
+        Tubo("Tuberia_Incendio_Cielo", new Vector3(13.7f, y + 2.95f, 0.3f), new Vector3(13.7f, y + 2.95f, Largo - 0.3f), 0.1f, "TuberiaRoja", d);
+    }
+
     static void Fachada(Transform g, int p, float y)
     {
         Transform f = Grupo("Fachada", g);
@@ -635,10 +730,17 @@ public static class ConstruirEscenarioFICCT
         float x0 = a.oeste ? 0.8f : 15.2f, x1 = a.oeste ? 8.4f : 22.6f;   // deja libre 1.4 m junto a la puerta
         float z0 = a.z0 + 1.2f, z1 = a.z1 - 3.2f;
         float xPizarra = a.oeste ? 0.12f : Ancho - 0.12f;
+        float zc = (a.z0 + a.z1) / 2f;
+        if (a.tipo == "aula" || a.tipo == "lab")
+        {
+            CajaCentro("Pizarra_Blanca", new Vector3(xPizarra, y + 1.4f, zc), new Vector3(0.05f, 1.1f, 4f), "PizarraBlanca", g, false);
+            VentanasInteriores(g, a, y, zc - 2.2f, zc + 2.2f, true);
+            CajaCentro("Aire_Split", new Vector3(a.oeste ? 9.75f : 14.25f, y + 2.6f, zc), new Vector3(0.22f, 0.3f, 1.0f), "AireAC", g, false);
+        }
+        else if (a.tipo == "oficina" || a.tipo == "auditorio") VentanasInteriores(g, a, y, -10f, -9f, a.tipo == "auditorio");
         switch (a.tipo)
         {
             case "aula":
-                CajaCentro("Pizarra", new Vector3(xPizarra, y + 1.5f, (a.z0 + a.z1) / 2f), new Vector3(0.05f, 1.2f, 4f), "Pizarra", g, false);
                 for (float x = x0 + 1.2f; x < x1 - 0.5f; x += 1.6f)
                     for (float z = z0; z < z1; z += 1.5f)
                     {
@@ -647,33 +749,102 @@ public static class ConstruirEscenarioFICCT
                     }
                 break;
             case "lab":
-                CajaCentro("Pizarra", new Vector3(xPizarra, y + 1.5f, (a.z0 + a.z1) / 2f), new Vector3(0.05f, 1.2f, 4f), "Pizarra", g, false);
+            {
+                float sg = a.oeste ? 1f : -1f;   // los alumnos miran a la pizarra (muro exterior)
+                CajaCentro("Rack_Red", new Vector3(a.oeste ? 0.5f : Ancho - 0.5f, y + 1.0f, a.z0 + 0.7f), new Vector3(0.6f, 2.0f, 0.8f), "Rack", g);
+                for (int k = 0; k < 4; k++)
+                    CajaCentro("Switch_Rack", new Vector3(a.oeste ? 0.81f : Ancho - 0.81f, y + 1.2f + k * 0.15f, a.z0 + 0.7f), new Vector3(0.02f, 0.05f, 0.6f), k % 2 == 0 ? "Linea" : "AsientoAzul", g, false);
                 for (float x = x0 + 1.5f; x < x1 - 0.5f; x += 2.4f)
                     for (float z = a.z0 + 4f; z < a.z1 - 4f; z += 4f)
                     {
-                        CajaCentro("Mesa_Lab", new Vector3(x, y + 0.75f, z), new Vector3(0.8f, 0.05f, 3f), "Metal", g);
+                        CajaCentro("Mesa_Computo", new Vector3(x, y + 0.75f, z), new Vector3(0.8f, 0.05f, 3f), "Metal", g);
                         for (float dz = -1f; dz <= 1f; dz += 1f)
-                            CajaCentro("Monitor", new Vector3(x, y + 1.0f, z + dz), new Vector3(0.05f, 0.35f, 0.5f), "Monitor", g, false);
+                        {
+                            CajaCentro("Monitor", new Vector3(x - sg * 0.2f, y + 1.0f, z + dz), new Vector3(0.05f, 0.35f, 0.5f), "Monitor", g, false);
+                            CajaCentro("Teclado", new Vector3(x + sg * 0.15f, y + 0.785f, z + dz), new Vector3(0.15f, 0.02f, 0.4f), "Monitor", g, false);
+                            CajaCentro("Torre_PC", new Vector3(x - sg * 0.1f, y + 0.22f, z + dz + 0.32f), new Vector3(0.45f, 0.44f, 0.2f), "TorrePC", g, false);
+                            CajaCentro("Silla_Asiento", new Vector3(x + sg * 0.7f, y + 0.45f, z + dz), new Vector3(0.45f, 0.08f, 0.45f), "Silla", g, false);
+                            CajaCentro("Silla_Respaldo", new Vector3(x + sg * 0.92f, y + 0.75f, z + dz), new Vector3(0.05f, 0.55f, 0.45f), "Silla", g, false);
+                        }
                     }
                 break;
+            }
             case "auditorio":
-                CajaCentro("Escenario", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.2f, (a.z0 + a.z1) / 2f), new Vector3(2.6f, 0.4f, 12f), "Madera", g);
+                CajaCentro("Escenario", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.2f, zc), new Vector3(2.6f, 0.4f, 12f), "Madera", g);
                 for (float x = 4.5f; x < 8.6f; x += 1.2f)
                     for (float z = a.z0 + 2f; z < a.z1 - 3.5f; z += 0.9f)
                         CajaCentro("Butaca", new Vector3(x, y + 0.45f, z), new Vector3(0.5f, 0.9f, 0.5f), "AsientoAzul", g);
                 break;
             case "oficina":
-                CajaCentro("Escritorio", new Vector3((x0 + x1) / 2f, y + 0.75f, (a.z0 + a.z1) / 2f), new Vector3(1.6f, 0.05f, 2.8f), "Madera", g);
+                CajaCentro("Escritorio", new Vector3((x0 + x1) / 2f, y + 0.75f, zc), new Vector3(1.6f, 0.05f, 2.8f), "Madera", g);
                 CajaCentro("Estante", new Vector3(a.oeste ? 0.4f : 23.6f, y + 1f, a.z0 + 2f), new Vector3(0.5f, 2f, 2.5f), "Madera", g);
                 break;
             case "banos":
-                for (float z = a.z0 + 1.5f; z < a.z1 - 3.5f; z += 1.6f)
-                    CajaCentro("Cubiculo", new Vector3(1.5f, y + 1f, z), new Vector3(2.2f, 2f, 0.05f), "AsientoAzul", g);
+                Banos(g, a, y);
                 break;
             case "vestibulo":
-                CajaCentro("Banca", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.25f, (a.z0 + a.z1) / 2f), new Vector3(0.6f, 0.5f, 3f), "Madera", g);
-                if (a.oeste) Texto3D("FICCT - UAGRM  Módulo 236", new Vector3(0.15f, y + 2.2f, (a.z0 + a.z1) / 2f), Quaternion.Euler(0f, -90f, 0f), 3f, new Color(0.1f, 0.2f, 0.6f), g);
+                CajaCentro("Banca", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.25f, zc), new Vector3(0.6f, 0.5f, 3f), "Madera", g);
+                if (a.oeste) Texto3D("FICCT - UAGRM  Módulo 236", new Vector3(0.15f, y + 2.2f, zc), Quaternion.Euler(0f, -90f, 0f), 3f, new Color(0.1f, 0.2f, 0.6f), g);
                 break;
+        }
+    }
+
+    // Ventanas altas en el muro exterior (marco de aluminio) con cortinas azul oscuro.
+    static void VentanasInteriores(Transform g, Ambiente236 a, float y, float sinVentana0, float sinVentana1, bool cortinas)
+    {
+        float xi = a.oeste ? 0.115f : Ancho - 0.115f;
+        float xcor = a.oeste ? 0.17f : Ancho - 0.17f;
+        foreach (Vector2 t in Segmentos(a.z0 + 0.4f, a.z1 - 0.4f, new[] { new Vector2(sinVentana0, sinVentana1) }, 0.1f))
+        {
+            float L = t.y - t.x, m = (t.x + t.y) / 2f;
+            if (L < 0.8f) continue;
+            CajaCentro("Ventana_Interior", new Vector3(xi, y + 2.15f, m), new Vector3(0.02f, 1.0f, L), "Vidrio", g, false);
+            CajaCentro("Marco_Aluminio", new Vector3(xi, y + 1.63f, m), new Vector3(0.03f, 0.05f, L), "Aluminio", g, false);
+            CajaCentro("Marco_Aluminio", new Vector3(xi, y + 2.67f, m), new Vector3(0.03f, 0.05f, L), "Aluminio", g, false);
+            if (!cortinas) continue;
+            CajaCentro("Cortina_Azul", new Vector3(xcor, y + 2.1f, t.x + L * 0.175f), new Vector3(0.03f, 1.2f, L * 0.35f), "Cortina", g, false);
+            CajaCentro("Cortina_Azul", new Vector3(xcor, y + 2.1f, t.y - L * 0.175f), new Vector3(0.03f, 1.2f, L * 0.35f), "Cortina", g, false);
+        }
+    }
+
+    // Baño al fondo del piso: azulejo blanco brillante, piso oscuro, cubículos metálicos gris claro,
+    // mesón de granito con lavamanos y espejo, y ventana de celosía.
+    static void Banos(Transform g, Ambiente236 a, float y)
+    {
+        float X(float u) => a.oeste ? u : Ancho - u;   // u = distancia desde el muro exterior
+        Transform b = Grupo("Detalle_" + a.nombre, g);
+        float z0 = a.z0, z1 = a.z1, zp = a.z1 - 2f;
+        Caja("Piso_Ceramica_Oscura", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(9.9f), y + 0.01f, z1 - 0.1f), "PisoBano", b, false);
+        Caja("Azulejo", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(0.13f), y + 2.4f, z1 - 0.1f), "AzulejoBlanco", b, false);
+        Caja("Azulejo", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(9.9f), y + 2.4f, z0 + 0.13f), "AzulejoBlanco", b, false);
+        Caja("Azulejo", new Vector3(X(0.1f), y, z1 - 0.13f), new Vector3(X(9.9f), y + 2.4f, z1 - 0.1f), "AzulejoBlanco", b, false);
+        Caja("Azulejo", new Vector3(X(9.87f), y, z0 + 0.1f), new Vector3(X(9.9f), y + 2.4f, zp - AnchoPuerta / 2f), "AzulejoBlanco", b, false);
+        Caja("Azulejo", new Vector3(X(9.87f), y, zp + AnchoPuerta / 2f), new Vector3(X(9.9f), y + 2.4f, z1 - 0.1f), "AzulejoBlanco", b, false);
+        for (int k = 0; k <= 4; k++)
+        {
+            float z = z0 + 0.9f + k * 1.35f;
+            Caja("Division_Cubiculo", new Vector3(X(0.13f), y + 0.15f, z - 0.02f), new Vector3(X(1.7f), y + 2.0f, z + 0.02f), "Cubiculo", b);
+        }
+        for (int k = 0; k < 4; k++)
+        {
+            float z = z0 + 0.9f + k * 1.35f + 0.675f;
+            CajaCentro("Inodoro", new Vector3(X(0.45f), y + 0.2f, z), new Vector3(0.5f, 0.4f, 0.4f), "Inodoro", b, false);
+            CajaCentro("Puerta_Cubiculo", new Vector3(X(1.7f), y + 1.07f, z - 0.35f), new Vector3(0.03f, 1.75f, 0.6f), "Cubiculo", b, false);
+        }
+        Caja("Meson_Granito", new Vector3(X(3.5f), y + 0.82f, z0 + 0.13f), new Vector3(X(8.0f), y + 0.9f, z0 + 0.7f), "Granito", b);
+        Caja("Faldon_Meson", new Vector3(X(3.5f), y + 0.6f, z0 + 0.65f), new Vector3(X(8.0f), y + 0.82f, z0 + 0.7f), "Granito", b, false);
+        foreach (float u in new[] { 4.4f, 5.75f, 7.1f })
+        {
+            CajaCentro("Lavamanos", new Vector3(X(u), y + 0.91f, z0 + 0.42f), new Vector3(0.45f, 0.03f, 0.35f), "Inodoro", b, false);
+            CajaCentro("Grifo", new Vector3(X(u), y + 1.0f, z0 + 0.2f), new Vector3(0.04f, 0.15f, 0.04f), "Aluminio", b, false);
+        }
+        Caja("Espejo", new Vector3(X(3.6f), y + 1.15f, z0 + 0.13f), new Vector3(X(7.9f), y + 2.05f, z0 + 0.15f), "Espejo", b, false);
+        // Celosía alta en el muro exterior.
+        CajaCentro("Ventana_Celosia", new Vector3(X(0.14f), y + 2.15f, z0 + 5f), new Vector3(0.02f, 0.9f, 7f), "Vidrio", b, false);
+        for (int k = 0; k < 5; k++)
+        {
+            var lama = CajaCentro("Lama_Celosia", new Vector3(X(0.2f), y + 1.8f + k * 0.17f, z0 + 5f), new Vector3(0.1f, 0.02f, 7f), "Aluminio", b, false);
+            lama.transform.rotation = Quaternion.Euler(0f, 0f, a.oeste ? 30f : -30f);
         }
     }
 
@@ -698,13 +869,13 @@ public static class ConstruirEscenarioFICCT
             rampa.transform.rotation = rot;
             rampa.transform.position = (abajo + arriba) / 2f - rot * Vector3.up * 0.1f;
             rampa.transform.localScale = new Vector3(xb - xa, 0.2f, dir.magnitude + 0.2f);
-            rampa.GetComponent<Renderer>().sharedMaterial = mats["PisoPasillo"];
+            rampa.GetComponent<Renderer>().sharedMaterial = mats["Terrazo"];   // terrazo gris moteado
             // Peldaños visuales sobre la rampa.
             int peldanos = 18;
             for (int i = 0; i < peldanos; i++)
             {
                 Vector3 pos = Vector3.Lerp(abajo, arriba, (i + 0.5f) / peldanos);
-                CajaCentro("Peldano", pos + Vector3.up * 0.01f, new Vector3(xb - xa, 0.02f, 0.08f), "Linea", g, false);
+                CajaCentro("Peldano_Terrazo", pos + Vector3.up * 0.012f, new Vector3(xb - xa, 0.025f, 0.06f), "Nariz", g, false);
             }
             // NavMeshLink a lo largo de la rampa (refuerzo para los NavMeshAgent).
             var linkGO = new GameObject("NavMeshLink_" + rampa.name);
@@ -714,8 +885,17 @@ public static class ConstruirEscenarioFICCT
             link.endPoint = arriba + dir.normalized * 0.3f;
             link.width = 1.5f;
             link.bidirectional = true;
-            // Barandal superior en el muro central.
-            CajaCentro("Pasamanos", (abajo + arriba) / 2f + Vector3.up * 0.95f + new Vector3(carrilA ? 2.2f : -2.2f, 0f, 0f), new Vector3(0.08f, 0.08f, dir.magnitude), "Barandal", g, false);
+            // Pasamanos metálicos a ambos lados del tramo, con soportes.
+            foreach (float xr in new[] { carrilA ? xA1 - 0.08f : xB0 + 0.08f, carrilA ? xA0 + 0.08f : xB1 - 0.08f })
+            {
+                Vector3 p0 = new Vector3(xr, abajo.y + 0.95f, abajo.z), p1 = new Vector3(xr, arriba.y + 0.95f, arriba.z);
+                Tubo("Pasamanos_Metal", p0, p1, 0.05f, "Metal", g);
+                for (int k2 = 0; k2 <= 4; k2++)
+                {
+                    Vector3 q = Vector3.Lerp(p0, p1, k2 / 4f);
+                    Tubo("Soporte_Pasamanos", q + Vector3.down * 0.95f, q, 0.03f, "Metal", g);
+                }
+            }
         }
         for (int k = 0; k < 4; k++)
         {
@@ -880,26 +1060,26 @@ public static class ConstruirEscenarioFICCT
     }
 
     static PropagadorIncendio propagador;
-    static ZonaHumo humoPasilloP2;
+    static ZonaHumo humoPasilloP2, humoPasilloP3;
 
     static void CrearIncendio()
     {
         var g = new GameObject("Incendio").transform;
-        // Foco inicial: Laboratorio 3 (Piso 3) con dos fuegos grandes.
-        Vector3 lab3 = CentroAmbiente(3, "Laboratorio");
-        var grande1 = NuevoFuego("Fuego_Lab3_A", lab3 + new Vector3(1.5f, 0f, -6f), false, 1.6f);
-        var grande2 = NuevoFuego("Fuego_Lab3_B", lab3 + new Vector3(1.5f, 0f, 5f), false, 1.6f);
+        // Foco inicial: Laboratorio de Cómputo 1 (Piso 3, último piso) con dos fuegos grandes.
+        Vector3 lab3 = CentroAmbiente(3, "Cómputo 1");
+        var grande1 = NuevoFuego("Fuego_LabComputo1_A", lab3 + new Vector3(1.5f, 0f, -6f), false, 1.6f);
+        var grande2 = NuevoFuego("Fuego_LabComputo1_B", lab3 + new Vector3(1.5f, 0f, 5f), false, 1.6f);
         var basurero = NuevoFuego("Fuego_Basurero_P1", new Vector3(11f, Y(1), 30f), true, 0.7f);
         var pasilloP2 = NuevoFuego("Fuego_Pasillo_P2", new Vector3(11f, Y(2), 20f), true, 0.8f);
-        var aulaP3 = NuevoFuego("Fuego_Aula_P3", CentroAmbiente(3, "236-32") + new Vector3(2f, 0f, 0f), true, 0.8f);
-        var labRedes = NuevoFuego("Fuego_LabRedes_P2", CentroAmbiente(2, "Laboratorio") + new Vector3(2f, 0f, -4f), false, 1.4f);
+        var aulaP3 = NuevoFuego("Fuego_Aula_236-23_P2", CentroAmbiente(2, "236-23") + new Vector3(2f, 0f, 0f), true, 0.8f);
+        var labRedes = NuevoFuego("Fuego_LabRedes_P3", CentroAmbiente(3, "Redes") + new Vector3(2f, 0f, -4f), false, 1.4f);
         foreach (var f in new[] { grande1, grande2, basurero, pasilloP2, aulaP3, labRedes }) f.transform.SetParent(g, true);
 
-        Bounds b3 = LimitesAmbiente(3, "Laboratorio");
-        var humoLab3 = NuevoHumo("Humo_Lab3", b3.min, b3.max, 10f);
-        var humoPasilloP3 = NuevoHumo("Humo_Pasillo_P3", new Vector3(10f, Y(3), 8f), new Vector3(14f, Y(3) + 3f, 40f), 7f);
-        Bounds b2 = LimitesAmbiente(2, "Laboratorio");
-        var humoLabRedes = NuevoHumo("Humo_LabRedes_P2", b2.min, b2.max, 9f);
+        Bounds b3 = LimitesAmbiente(3, "Cómputo 1");
+        var humoLab3 = NuevoHumo("Humo_LabComputo1_P3", b3.min, b3.max, 10f);
+        humoPasilloP3 = NuevoHumo("Humo_Pasillo_P3", new Vector3(10f, Y(3), 8f), new Vector3(14f, Y(3) + 3f, 40f), 7f);
+        Bounds b2 = LimitesAmbiente(3, "Redes");
+        var humoLabRedes = NuevoHumo("Humo_LabRedes_P3", b2.min, b2.max, 9f);
         humoPasilloP2 = NuevoHumo("Humo_Pasillo_P2", new Vector3(10f, Y(2), 6f), new Vector3(14f, Y(2) + 3f, 38f), 6f);
         var humoEscSur = NuevoHumo("Humo_EscaleraSur", new Vector3(14f, Y(1), 0f), new Vector3(24f, Y(3) + 3f, 10f), 5f);
         var humoPasilloP1 = NuevoHumo("Humo_Pasillo_P1", new Vector3(10f, Y(1), 4f), new Vector3(14f, Y(1) + 3f, 26f), 4f);
@@ -912,10 +1092,10 @@ public static class ConstruirEscenarioFICCT
         var etapas = so.FindProperty("etapas");
         var datos = new (string nombre, float t, Fuego[] f, ZonaHumo[] h)[]
         {
-            ("Laboratorio 3 completo y pasillo del Piso 3", 20f, new[] { grande2 }, new[] { humoPasilloP3 }),
-            ("Laboratorio de Redes (Piso 2)", 40f, new[] { labRedes, pasilloP2 }, new[] { humoLabRedes }),
+            ("Lab. de Cómputo 1 completo y pasillo del Piso 3", 20f, new[] { grande2 }, new[] { humoPasilloP3 }),
+            ("Lab. de Redes (Piso 3) y pasillo del Piso 2", 40f, new[] { labRedes, pasilloP2 }, new[] { humoLabRedes }),
             ("Humo en el pasillo del Piso 2 y escalera sur", 60f, new Fuego[0], new[] { humoPasilloP2, humoEscSur }),
-            ("Aula 236-32 y pasillo del Piso 1", 85f, new[] { aulaP3 }, new[] { humoPasilloP1 }),
+            ("Aula 236-23 (Piso 2) y pasillo del Piso 1", 85f, new[] { aulaP3 }, new[] { humoPasilloP1 }),
         };
         etapas.arraySize = datos.Length;
         for (int i = 0; i < datos.Length; i++)
@@ -967,21 +1147,24 @@ public static class ConstruirEscenarioFICCT
     {
         var g = new GameObject("Misiones").transform;
         // Pulsador de alarma: Piso 1 junto a la escalera norte.
-        var pulsador = CajaCentro("PulsadorAlarma_P1", new Vector3(10.15f, Y(1) + 1.3f, 54f), new Vector3(0.12f, 0.3f, 0.25f), "Rojo", g);
-        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 54f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
+        var pulsador = CajaCentro("PulsadorAlarma_P1", new Vector3(10.15f, Y(1) + 1.3f, 58f), new Vector3(0.12f, 0.3f, 0.25f), "Rojo", g);
+        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 58f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
         var p = pulsador.AddComponent<PulsadorAlarma>();
         Set(p, "boton", pulsador.GetComponent<Renderer>());
 
-        // Puerta cortahumo en el acceso norte del Laboratorio de Redes (Piso 2).
-        var bisagra = new GameObject("PuertaCortahumo_LabRedes_P2");
+        // Puerta cortahumo en el acceso norte del Laboratorio de Cómputo 1 (Piso 3): cerrada evita que
+        // el humo del laboratorio invada el pasillo del Piso 3. Abre hacia el laboratorio y no forma
+        // parte del NavMesh, y el laboratorio tiene otra puerta, así que no bloquea la evacuación.
+        var bisagra = new GameObject("PuertaCortahumo_LabComputo1_P3");
         bisagra.transform.SetParent(g, false);
-        float zPuerta = 34f - 2f;
-        bisagra.transform.position = new Vector3(14f, Y(2), zPuerta - AnchoPuerta / 2f);
+        float zPuerta = 33f - 2f;
+        bisagra.transform.position = new Vector3(10f, Y(3), zPuerta - AnchoPuerta / 2f);
         var hoja = CajaCentro("Hoja_Cortafuego", Vector3.zero, new Vector3(0.08f, 2.2f, AnchoPuerta), "Rojo", bisagra.transform);
         hoja.transform.localPosition = new Vector3(0f, 1.1f, AnchoPuerta / 2f);
         var pc = bisagra.AddComponent<PuertaCortahumo>();
         Set(pc, "hoja", bisagra.transform);
-        SetArray(pc, "zonasContenidas", new[] { humoPasilloP2 });
+        Set(pc, "anguloAbierta", -95f);
+        SetArray(pc, "zonasContenidas", new[] { humoPasilloP3 });
 
         // Verificador de aula: Piso 1, Aula 236-12.
         Bounds aula = LimitesAmbiente(1, "236-12");
@@ -990,7 +1173,7 @@ public static class ConstruirEscenarioFICCT
         zonaGO.transform.position = aula.center;
         var zonaCaja = zonaGO.AddComponent<BoxCollider>();
         zonaCaja.size = aula.size; zonaCaja.isTrigger = true;
-        var panel = CajaCentro("Verificador_Aula_236-12", new Vector3(9.85f, Y(1) + 1.4f, 22f - 3.4f), new Vector3(0.08f, 0.4f, 0.5f), "Naranja", g);
+        var panel = CajaCentro("Verificador_Aula_236-12", new Vector3(9.85f, Y(1) + 1.4f, aula.max.z + 0.2f - 3.4f), new Vector3(0.08f, 0.4f, 0.5f), "Naranja", g);
         var v = panel.AddComponent<VerificadorAula>();
         Set(v, "nombreAula", "Aula 236-12");
         Set(v, "zonaAula", zonaCaja);
@@ -1096,17 +1279,17 @@ public static class ConstruirEscenarioFICCT
     static void CrearAtrapados(Transform encuentro)
     {
         var g = new GameObject("PersonasAtrapadas").transform;
-        var datos = new (int piso, string aula, string nombre)[]
+        // Posiciones en zonas libres del NavMesh (pasillos entre mesas, fondo del aula, centro del baño).
+        var datos = new (string id, Vector3 pos, string nombre)[]
         {
-            (1, "236-14", "Ana (tobillo lesionado)"),
-            (2, "236-27", "Luis (atrapado bajo un estante)"),
-            (3, "236-35", "Docente Rosa (intoxicada por humo)"),
+            ("Banos_Piso1", new Vector3(5.5f, Y(1), 5.5f), "Ana (tobillo lesionado en el baño del Piso 1)"),
+            ("Aula_236-27", new Vector3(21.5f, Y(2), 32.2f), "Luis (atrapado bajo un estante, Aula 236-27)"),
+            ("LabComputo1_Piso3", new Vector3(3.7f, Y(3), 25f), "Docente Rosa (intoxicada por humo, Lab. de Cómputo 1)"),
         };
         int i = 0;
         foreach (var d in datos)
         {
-            Vector3 c = CentroAmbiente(d.piso, d.aula);
-            var go = NuevaPersona("Atrapada_" + d.aula, c + new Vector3(c.x < 12f ? -2.5f : 2.5f, 0.05f, 2f), 3 + i, out Transform cuerpo);
+            var go = NuevaPersona("Atrapada_" + d.id, d.pos + new Vector3(0f, 0.05f, 0f), 3 + i, out Transform cuerpo);
             go.transform.SetParent(g, true);
             cuerpo.GetComponent<Renderer>().sharedMaterial = mats["Naranja"];
             var pa = go.AddComponent<PersonaAtrapada>();
