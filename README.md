@@ -1,5 +1,7 @@
 # Simulacro de Incendio FICCT – UAGRM (Módulo 236)
 
+**Alumno:** Gabriel Mamani Sandoval
+
 Segundo parcial: simulacro de incendio en primera persona en la Facultad de Ingeniería en Ciencias
 de la Computación y Telecomunicaciones (FICCT), Módulo 236 de la Ciudad Universitaria (UAGRM),
 hecho con **Unity 6000.4.9f1 (Unity 6.4)**, URP 17.4.0, Input System 1.19.0 y AI Navigation 2.0.16.
@@ -12,8 +14,18 @@ hecho con **Unity 6000.4.9f1 (Unity 6.4)**, URP 17.4.0, Input System 1.19.0 y AI
      `Unity.exe -batchmode -quit -projectPath . -executeMethod ConstruirEscenarioFICCT.ConstruirYGuardarBatch -logFile build.log`
 3. Abrir `Assets/Scenes/Escenario.unity` y pulsar Play.
 
-## Generar el ejecutable (Windows)
-File > Build Profiles > Windows > comprobar que `Scenes/Escenario` está en la lista > **Build** (carpeta `Builds/`, ignorada por Git).
+## Generar y ejecutar el ejecutable (Windows)
+- **Ejecutar:** abrir `Builds/SimulacroFICCT.exe` (doble clic, Windows 64 bits). No muevas el .exe fuera de su carpeta: necesita `SimulacroFICCT_Data` y las DLL que lo acompañan. Si no tienes la carpeta `Builds/`, descarga el ZIP de *Releases* del repositorio.
+- **Generar:** File > Build Profiles > Windows > comprobar que `Scenes/Escenario` está en la lista > **Build** en `Builds/SimulacroFICCT.exe` (la carpeta `Builds/` está ignorada por Git por su tamaño).
+  Por consola: `Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Builds\SimulacroFICCT.exe`.
+
+## Novedades finales (v4)
+- **Personajes caricatura:** cabeza redonda, ojos ovalados, 4 expresiones (alegre, sorprendido, preocupado, neutro), poleras de 12 colores, distintos tonos de piel y pantalón, brazos y piernas animados al caminar y gesto de pedir ayuda en atrapados y desorientados.
+- **Minimapa interactivo a la derecha:** plano 2D del piso actual y de la cancha, flecha rotatoria del jugador, marcadores de atrapados, misiones, extintor y cancha (con ▲/▼ si están en otro piso) y el objetivo actual pulsando.
+- **Guía `SIGUIENTE PASO`:** panel paso a paso (pulsador, atrapados más cercanos, misión extra, cancha) con distancia, indicación de subir o bajar por las escaleras, flecha que sigue la ruta del NavMesh y baliza flotante sobre el objetivo.
+- **HUD legible:** fondos negros semitransparentes con borde detrás de misiones, tiempo, vida, controles, el aviso `[E]` y los mensajes.
+- **NavMesh corregido:** los NPC ya no atraviesan muros ni saltan entre pisos (radio 0,35 m, vóxel 0,1, sin caídas entre niveles).
+- **Jugabilidad:** atrapados más rápidos, reaparecen detrás del jugador si quedan a más de 14 m y el alcance de `[E]` es de 3,2 m.
 
 ## Controles
 | Tecla | Acción |
