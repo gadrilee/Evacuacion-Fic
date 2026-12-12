@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public enum EstadoSimulacro { Normal, Emergencia, Victoria, Derrota }
@@ -22,6 +23,10 @@ public struct ResultadoSimulacro
     public int totalNPC;
     public int guiadas;
     public List<string> misionesCompletadas;
+    public int puntaje;
+    public int puntajeMaximo;
+    public Dictionary<TipoPersonaje, int> rescatadosPorTipo;
+    public Dictionary<TipoPersonaje, int> atrapadosPorTipo;
 }
 
 // Cerebro del simulacro: estado, cronómetro, rescates, misiones extra, victoria/derrota y reinicio.
@@ -57,6 +62,14 @@ public class GestorSimulacro : MonoBehaviour
     public int TotalNPC { get; private set; }
     public int PersonasGuiadas { get; private set; }
     public int SeguidoresActivos { get; private set; }
+    public int PuntajeTotal { get; private set; }
+    public int PuntajeMaximo { get; private set; }
+    // En la cancha, sin seguidores pendientes y con atrapados aún por rescatar: el jugador decide si termina.
+    public bool EsperandoDecision { get; private set; }
+    public int RescatadosDe(TipoPersonaje t) => rescatadosPorTipo.TryGetValue(t, out int n) ? n : 0;
+    public int AtrapadosDe(TipoPersonaje t) => atrapadosPorTipo.TryGetValue(t, out int n) ? n : 0;
+    readonly Dictionary<TipoPersonaje, int> rescatadosPorTipo = new Dictionary<TipoPersonaje, int>();
+    readonly Dictionary<TipoPersonaje, int> atrapadosPorTipo = new Dictionary<TipoPersonaje, int>();
 
     // Nombre de cada misión extra registrada y si ya se completó.
     public IReadOnlyDictionary<string, bool> MisionesExtra => misionesExtra;
@@ -116,13 +129,18 @@ public class GestorSimulacro : MonoBehaviour
             return;
         }
 
-        // Si el jugador ya está en la cancha, espera un poco a quienes lo siguen.
+        // Si el jugador ya está en la cancha, espera un poco a quienes lo siguen. Si todavía quedan
+        // atrapados, no termina solo: puede volver por más (más puntaje) o pulsar T para terminar.
+        EsperandoDecision = false;
         if (jugadorEnZonaSegura)
         {
             tiempoEsperando += Time.deltaTime;
             if (SeguidoresActivos <= 0 || tiempoEsperando >= esperaMaximaSeguidores)
             {
-                EvaluarFinal();
+                if (PersonasRescatadas >= PersonasAtrapadasTotales) { EvaluarFinal(); return; }
+                EsperandoDecision = true;
+                if (Keyboard.current != null && (Keyboard.current.tKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame))
+                    EvaluarFinal();
             }
         }
     }
@@ -133,7 +151,13 @@ public class GestorSimulacro : MonoBehaviour
     }
 
     // ---------- Registro desde otros scripts ----------
-    public void RegistrarPersonaAtrapada() { PersonasAtrapadasTotales++; }
+    public void RegistrarPersonaAtrapada() { RegistrarPersonaAtrapada(TipoPersonaje.Estudiante); }
+    public void RegistrarPersonaAtrapada(TipoPersonaje tipo)
+    {
+        PersonasAtrapadasTotales++;
+        PuntajeMaximo += PuntajePersonaje.Puntos(tipo);
+        atrapadosPorTipo[tipo] = AtrapadosDe(tipo) + 1;
+    }
     public void RegistrarNPC() { TotalNPC++; }
 
     public void RegistrarMisionExtra(string nombre)
@@ -156,11 +180,18 @@ public class GestorSimulacro : MonoBehaviour
 
     public void SeguidorIniciado() { SeguidoresActivos++; }
 
-    public void PersonaRescatada(string nombre)
+    public void PersonaRescatada(string nombre) { PersonaRescatada(nombre, TipoPersonaje.Estudiante); }
+
+    public void PersonaRescatada(string nombre, TipoPersonaje tipo)
     {
         PersonasRescatadas++;
         SeguidoresActivos = Mathf.Max(0, SeguidoresActivos - 1);
-        Avisar(nombre + " está a salvo (" + PersonasRescatadas + "/" + personasAtrapadasObjetivo + ")");
+        int pts = PuntajePersonaje.Puntos(tipo);
+        PuntajeTotal += pts;
+        rescatadosPorTipo[tipo] = RescatadosDe(tipo) + 1;
+        string quien = tipo == TipoPersonaje.Decano ? "al " + nombre : "a " + nombre;
+        Avisar("¡Rescataste " + quien + "! +" + pts + " pts  (" + PersonasRescatadas + "/" + PersonasAtrapadasTotales
+            + ", mín. " + personasAtrapadasObjetivo + "  ·  PUNTAJE: " + PuntajeTotal + " pts)");
     }
 
     public void RegistrarEvacuado() { EvacuadosNPC++; }
@@ -178,6 +209,8 @@ public class GestorSimulacro : MonoBehaviour
         jugadorEnZonaSegura = true;
         tiempoEsperando = 0f;
         if (SeguidoresActivos > 0) Avisar("Llegaste al punto de encuentro. Esperando a quienes te siguen...");
+        else if (PersonasRescatadas < PersonasAtrapadasTotales)
+            Avisar("En la cancha: pulsa [T] para terminar o vuelve al edificio por más atrapados (más puntaje).");
     }
 
     public void JugadorSalioZonaSegura()
@@ -191,7 +224,9 @@ public class GestorSimulacro : MonoBehaviour
         bool misiones = MisionesExtraCompletadas >= misionesExtraObjetivo;
         if (rescates && misiones)
         {
-            Terminar(true, "Evacuaste a tiempo, rescataste a los atrapados y cumpliste las misiones.");
+            Terminar(true, PersonasRescatadas >= PersonasAtrapadasTotales
+                ? "¡Rescataste a TODOS los atrapados, evacuaste a tiempo y cumpliste las misiones!"
+                : "Evacuaste a tiempo, rescataste a los atrapados y cumpliste las misiones.");
         }
         else
         {
@@ -227,11 +262,15 @@ public class GestorSimulacro : MonoBehaviour
             evacuadosNPC = EvacuadosNPC,
             totalNPC = TotalNPC,
             guiadas = PersonasGuiadas,
-            misionesCompletadas = new List<string>()
+            misionesCompletadas = new List<string>(),
+            puntaje = PuntajeTotal,
+            puntajeMaximo = PuntajeMaximo,
+            rescatadosPorTipo = new Dictionary<TipoPersonaje, int>(rescatadosPorTipo),
+            atrapadosPorTipo = new Dictionary<TipoPersonaje, int>(atrapadosPorTipo)
         };
         foreach (var par in misionesExtra) if (par.Value) resultado.misionesCompletadas.Add(par.Key);
 
-        Debug.Log((exito ? "ÉXITO: " : "FRACASO: ") + motivo);
+        Debug.Log((exito ? "ÉXITO: " : "FRACASO: ") + motivo + " Puntaje: " + PuntajeTotal);
         AlCambiarEstado?.Invoke(Estado);
         AlTerminar?.Invoke(resultado);
     }

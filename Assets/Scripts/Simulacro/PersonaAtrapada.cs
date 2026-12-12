@@ -2,15 +2,18 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // Persona herida o atrapada. Con E empieza a seguir al jugador (NavMeshAgent)
-// hasta llegar a la ZonaSegura, donde cuenta como rescatada.
+// hasta llegar a la ZonaSegura, donde cuenta como rescatada y suma puntos según su tipo.
 [RequireComponent(typeof(NavMeshAgent))]
 public class PersonaAtrapada : MonoBehaviour, IInteractuable
 {
     enum Estado { Atrapada, Siguiendo, Rescatada }
 
     [SerializeField] string nombrePersona = "Estudiante herido";
+    [SerializeField] TipoPersonaje tipo = TipoPersonaje.Estudiante;
+    [SerializeField] string ubicacion = "";
     [SerializeField] Transform cuerpo;
     [SerializeField] GameObject indicadorAyuda;
+    [SerializeField] Transform cartel;
     [SerializeField] float distanciaSeguimiento = 2.2f;
     [SerializeField] float velocidad = 4.6f;
     [SerializeField] float distanciaReencuentro = 14f;
@@ -24,8 +27,13 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
     Vector3 posicionCuerpo;
 
     public string NombrePersona => nombrePersona;
+    public TipoPersonaje Tipo => tipo;
+    public int Puntos => PuntajePersonaje.Puntos(tipo);
+    public string Ubicacion => ubicacion;
+    public string NombreCorto { get { int i = nombrePersona.IndexOf(" ("); return i > 0 ? nombrePersona.Substring(0, i) : nombrePersona; } }
     public bool Siguiendo => estado == Estado.Siguiendo;
-    public string TextoInteraccion => "Ayudar a " + nombrePersona;
+    public bool Rescatada => estado == Estado.Rescatada;
+    public string TextoInteraccion => "Ayudar a " + NombreCorto + " (+" + Puntos + " pts)";
     public bool PuedeInteractuar => estado == Estado.Atrapada;
 
     void Awake()
@@ -41,7 +49,7 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
 
     void Start()
     {
-        if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.RegistrarPersonaAtrapada();
+        if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.RegistrarPersonaAtrapada(tipo);
         agente.isStopped = true;
     }
 
@@ -56,8 +64,19 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
         if (GestorSimulacro.Instancia != null)
         {
             GestorSimulacro.Instancia.SeguidorIniciado();
-            GestorSimulacro.Instancia.Avisar(nombrePersona + " te sigue. Llévalo al punto de encuentro en la cancha.");
+            GestorSimulacro.Instancia.Avisar(NombreCorto + " te sigue (+" + Puntos + " pts al llegar). Llévalo al punto de encuentro en la cancha.");
         }
+    }
+
+    void LateUpdate()
+    {
+        // El cartel con nombre y puntos siempre mira a la cámara.
+        if (cartel == null) return;
+        Camera cam = Camera.main;
+        if (cam == null) return;
+        Vector3 d = cartel.position - cam.transform.position;
+        d.y = 0f;
+        if (d.sqrMagnitude > 0.01f) cartel.rotation = Quaternion.LookRotation(d);
     }
 
     void Update()
@@ -65,7 +84,6 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
         switch (estado)
         {
             case Estado.Atrapada:
-                // Pide ayuda (AnimacionPersona levanta los brazos); sin AnimacionPersona tiembla en el sitio.
                 if (cuerpo != null)
                 {
                     float temblor = Mathf.Sin(Time.time * 25f) * 2f;
@@ -84,9 +102,11 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
                     estado = Estado.Rescatada;
                     if (puntoEncuentro != null && agente.isOnNavMesh)
                     {
+                        agente.isStopped = false;
                         agente.SetDestination(puntoEncuentro.position + Random.insideUnitSphere.normalized * 3f);
                     }
-                    if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.PersonaRescatada(nombrePersona);
+                    if (cartel != null) cartel.gameObject.SetActive(false);
+                    if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.PersonaRescatada(NombreCorto, tipo);
                 }
                 break;
         }
@@ -97,7 +117,6 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
         if (jugador == null || !agente.isOnNavMesh || Time.time < proximoRecalculo) return;
         proximoRecalculo = Time.time + 0.25f;
         float distancia = Vector3.Distance(transform.position, jugador.position);
-        // Si se quedó muy atrás (gradas, esquinas), reaparece detrás del jugador sobre el NavMesh.
         if (distancia > distanciaReencuentro && NavMesh.SamplePosition(jugador.position - jugador.forward * 1.5f, out NavMeshHit h, 2f, NavMesh.AllAreas))
         {
             agente.Warp(h.position);
