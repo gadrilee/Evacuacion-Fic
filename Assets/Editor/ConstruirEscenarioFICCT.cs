@@ -13,10 +13,11 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
-// Construye automáticamente el escenario completo del Módulo 236 de la FICCT (UAGRM):
-// bloque rectangular de 4 pisos (66 x 24 m) con azotea plana, pasillo interior cerrado, escaleras
-// norte y sur, baños al fondo (sur) de cada piso, laboratorios de cómputo en el Piso 3, auditorio,
-// patio/cancha como punto de encuentro, NPC, misiones, fuego, humo, señales, luces y HUD.
+// Construye automáticamente el escenario completo del Módulo 236 de la FICCT (UAGRM, Santa Cruz, Bolivia):
+// bloque rectangular de 5 niveles (PB + 4 pisos, 24 x 66 m) con azotea plana y retícula de hormigón blanco.
+// Frente = lado corto (Z = 0): canaleta con puentecito, pórtico de doble altura con banderas, balcón en el Piso 1.
+// Parqueo a la izquierda y cancha de fútbol (punto de encuentro) a la derecha. Hall con gradas y ascensor,
+// pasillo largo con aulas y baños al fondo, auditorio y laboratorios iMac en el Piso 4.
 // Menú: FICCT > Construir Escenario Completo.
 // Consola: Unity -batchmode -quit -projectPath . -executeMethod ConstruirEscenarioFICCT.ConstruirYGuardarBatch
 public static class ConstruirEscenarioFICCT
@@ -25,14 +26,15 @@ public static class ConstruirEscenarioFICCT
     const string RutaNavMesh = "Assets/Scenes/Escenario/NavMesh-Navegacion.asset";
     const string CarpetaMateriales = "Assets/Materiales/Generados";
     const float AlturaPiso = 3.3f;
-    const float BaseY = 0.05f;      // el piso de planta baja queda 5 cm sobre el patio
+    const float BaseY = 0.35f;      // el piso de planta baja queda 35 cm sobre el suelo del campus
     const float Muro = 0.2f;
     const float AltoMuro = 3.1f;    // de piso a losa
     const float AnchoPuerta = 1.6f;
     const float Ancho = 24f, Largo = 66f;
-    // Bandas: aulas oeste X 0-10, pasillo X 10-14, aulas este X 14-24.
+    const int Pisos = 5;
+    // Franjas: frontal Z 0-12, hall de gradas/ascensor Z 12-24, pasillo de aulas Z 24-66 (aulas oeste X 0-10, pasillo X 10-14, aulas este X 14-24).
 
-    static readonly string[] NombrePiso = { "Planta Baja", "Piso 1", "Piso 2", "Piso 3" };
+    static readonly string[] NombrePiso = { "Planta Baja", "Piso 1", "Piso 2", "Piso 3", "Piso 4" };
     static Dictionary<string, Material> mats;
     static Transform raiz;
     static List<Light> lucesNormales, lucesEmergencia, lucesAlarma;
@@ -69,9 +71,10 @@ public static class ConstruirEscenarioFICCT
         raiz = new GameObject("Modulo236_FICCT").transform;
         Ambiente();
         Exterior();
-        for (int p = 0; p < 4; p++) ConstruirPiso(p);
-        Escalera(true);
-        Escalera(false);
+        for (int p = 0; p < Pisos; p++) ConstruirPiso(p);
+        Escalera();
+        Ascensor();
+        FachadaExterior();
         Techo();
 
         // 1) Hornear NavMesh solo con la geometría fija.
@@ -86,13 +89,13 @@ public static class ConstruirEscenarioFICCT
         AgregarEventoPersistente(gestor, "alIniciarEmergencia", humoAmbiente, nameof(HumoAmbiente.Activar));
 
         Transform puntoEncuentro = PatioYZonaSegura();
-        Transform salidaNorte = Punto("Salida_Norte_Principal", new Vector3(12f, 0f, 69f));
-        Transform salidaSur = Punto("Salida_Sur_Emergencia", new Vector3(16.5f, 0f, -3f));
-        Transform salidaEste = Punto("Salida_Este_Patio", new Vector3(27f, 0f, 51f));
-        Transform[] salidas = { salidaNorte, salidaSur, salidaEste };
+        Transform salidaFrontal = Punto("Salida_Frontal_Principal", new Vector3(12f, 0f, -10f));
+        Transform salidaEste = Punto("Salida_Este_Emergencia_Cancha", new Vector3(28f, 0f, 34f));
+        Transform salidaTrasera = Punto("Salida_Trasera", new Vector3(12f, 0f, 70f));
+        Transform[] salidas = { salidaFrontal, salidaEste, salidaTrasera };
 
-        GameObject jugador = CrearJugador(new Vector3(12f, Y(1) + 0.05f, 48f), out Camera camara);
-        var bloqueo = CrearBloqueo(salidaSur);
+        GameObject jugador = CrearJugador(new Vector3(12f, Y(1) + 0.05f, 40f), out Camera camara);
+        var bloqueo = CrearBloqueo(salidaTrasera);
         CrearIncendio();
         CrearMisiones(jugador);
         CrearNPCs(puntoEncuentro, salidas);
@@ -119,7 +122,35 @@ public static class ConstruirEscenarioFICCT
         Mat("PisoPasillo", new Color(0.86f, 0.86f, 0.84f), 0.65f);
         Mat("Techo", new Color(0.97f, 0.97f, 0.97f));
         Mat("Madera", new Color(0.26f, 0.15f, 0.08f), 0.35f);
-        Mat("Vidrio", new Color(0.08f, 0.1f, 0.13f), 0.95f);
+        Mat("Vidrio", new Color(0.3f, 0.4f, 0.48f), 0.95f);
+        HacerTransparente(Mat("VidrioClaro", new Color(0.72f, 0.85f, 0.92f), 0.95f), 0.22f);
+        // Exterior, fachada e identidad FICCT (azul marino, blanco y rojo).
+        Mat("Beige", new Color(0.86f, 0.78f, 0.62f));
+        Mat("ColumnaGris", new Color(0.55f, 0.55f, 0.56f));
+        Mat("VerdeBandera", new Color(0.0f, 0.55f, 0.22f));
+        Mat("Amarillo", new Color(0.98f, 0.82f, 0.08f));
+        Mat("Seto", new Color(0.12f, 0.42f, 0.14f));
+        Mat("Ladrillo", new Color(0.62f, 0.33f, 0.25f));
+        Mat("Asfalto", new Color(0.18f, 0.18f, 0.19f));
+        Mat("Agua", new Color(0.25f, 0.35f, 0.38f), 0.9f);
+        Mat("Tronco", new Color(0.45f, 0.33f, 0.2f));
+        Mat("Hoja", new Color(0.15f, 0.5f, 0.15f));
+        Mat("PanoRojo", new Color(0.75f, 0.1f, 0.12f));
+        Mat("AzulMarino", new Color(0.05f, 0.1f, 0.3f));
+        Mat("PanelCafe", new Color(0.42f, 0.26f, 0.13f));
+        // Aulas, laboratorios iMac, ascensor y auditorio.
+        Mat("MesaBlanca", new Color(0.95f, 0.95f, 0.95f));
+        Mat("MaderaCafe", new Color(0.48f, 0.3f, 0.16f), 0.35f);
+        Mat("MesaClara", new Color(0.9f, 0.88f, 0.82f));
+        Mat("Plata", new Color(0.8f, 0.81f, 0.83f), 0.8f);
+        Mat("PantallaMac", new Color(0.02f, 0.02f, 0.03f), 0.95f);
+        Mat("TecladoBlanco", new Color(0.97f, 0.97f, 0.97f), 0.5f);
+        Mat("AceroInox", new Color(0.72f, 0.73f, 0.75f), 0.85f);
+        Mat("Parquet", new Color(0.66f, 0.42f, 0.22f), 0.45f);
+        Mat("ParquetOscuro", new Color(0.55f, 0.34f, 0.17f), 0.45f);
+        Mat("Telon", new Color(0.65f, 0.05f, 0.07f));
+        Mat("MantelAzul", new Color(0.05f, 0.1f, 0.32f));
+        Mat("PlasticoBlanco", new Color(0.96f, 0.96f, 0.95f), 0.5f);
         Mat("Metal", new Color(0.55f, 0.56f, 0.58f), 0.7f);
         Mat("AsientoAzul", new Color(0.12f, 0.28f, 0.7f));
         Mat("Cesped", new Color(0.2f, 0.55f, 0.22f));
@@ -186,6 +217,24 @@ public static class ConstruirEscenarioFICCT
         }
         if (nuevo) AssetDatabase.CreateAsset(m, ruta); else EditorUtility.SetDirty(m);
         mats[nombre] = m;
+        return m;
+    }
+
+    // Vidrio transparente URP (deja pasar la luz del día y no proyecta sombra).
+    static Material HacerTransparente(Material m, float alfa)
+    {
+        Color c = m.GetColor("_BaseColor"); c.a = alfa;
+        m.SetColor("_BaseColor", c); m.color = c;
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        if (m.HasProperty("_SrcBlendAlpha")) { m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha); }
+        m.SetFloat("_ZWrite", 0f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        m.SetShaderPassEnabled("ShadowCaster", false);
+        EditorUtility.SetDirty(m);
         return m;
     }
 
@@ -347,14 +396,18 @@ public static class ConstruirEscenarioFICCT
     {
         var sol = new GameObject("Sol").AddComponent<Light>();
         sol.type = LightType.Directional;
-        sol.intensity = 1.2f;
-        sol.color = new Color(1f, 0.96f, 0.88f);
+        sol.intensity = 1.8f;
+        sol.color = new Color(1f, 0.97f, 0.9f);
         sol.shadows = LightShadows.Soft;
-        sol.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-        sol.gameObject.name = "Sol";
+        sol.transform.rotation = Quaternion.Euler(55f, -35f, 0f);
         RenderSettings.sun = sol;
         RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
-        RenderSettings.ambientMode = AmbientMode.Skybox;
+        // Luz ambiente tricolor (no depende de hornear iluminación): interiores luminosos de día.
+        // LucesAlarma la atenúa cuando suena la alarma (apagón con luces de emergencia).
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.80f, 0.84f, 0.90f);
+        RenderSettings.ambientEquatorColor = new Color(0.70f, 0.70f, 0.68f);
+        RenderSettings.ambientGroundColor = new Color(0.48f, 0.46f, 0.42f);
         RenderSettings.ambientIntensity = 1f;
         RenderSettings.fog = false;
 
@@ -367,80 +420,189 @@ public static class ConstruirEscenarioFICCT
         }
     }
 
+    static GameObject Rampa(string nombre, Vector3 abajo, Vector3 arriba, float ancho, string mat, Transform g)
+    {
+        Vector3 dir = arriba - abajo;
+        Quaternion rot = Quaternion.LookRotation(dir.normalized);
+        var r = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        r.name = nombre;
+        r.transform.SetParent(g, false);
+        r.transform.rotation = rot;
+        r.transform.position = (abajo + arriba) / 2f - rot * Vector3.up * 0.1f;
+        r.transform.localScale = new Vector3(ancho, 0.2f, dir.magnitude + 0.2f);
+        r.GetComponent<Renderer>().sharedMaterial = mats[mat];
+        return r;
+    }
+
+    // Frente del módulo = lado corto (Z = 0). Mirando el frente: parqueo a la izquierda (X < 0)
+    // y cancha de fútbol / punto de encuentro a la derecha (X > 24).
     static void Exterior()
     {
         Transform g = Grupo("Exterior");
-        Caja("Suelo_Campus", new Vector3(-25f, -0.5f, -25f), new Vector3(85f, 0f, 95f), "Concreto", g);
-        // Muros invisibles: límites del mapa.
-        float alto = 12f;
+        // Suelo del campus con la canaleta frontal recortada (Z -4.6 a -3.2).
+        Caja("Suelo_Campus", new Vector3(-60f, -0.5f, -35f), new Vector3(90f, 0f, -4.6f), "Concreto", g);
+        Caja("Suelo_Campus", new Vector3(-60f, -0.5f, -3.2f), new Vector3(90f, 0f, 95f), "Concreto", g);
+        Caja("Suelo_Campus", new Vector3(-60f, -0.5f, -4.6f), new Vector3(-14f, 0f, -3.2f), "Concreto", g);
+        Caja("Suelo_Campus", new Vector3(38f, -0.5f, -4.6f), new Vector3(90f, 0f, -3.2f), "Concreto", g);
+        Caja("Canaleta_Fondo", new Vector3(-14f, -0.5f, -4.6f), new Vector3(38f, -0.3f, -3.2f), "Agua", g);
+        float alto = 14f;
         foreach (var (min, max) in new[] {
-            (new Vector3(-26f, 0f, -26f), new Vector3(-25f, alto, 96f)), (new Vector3(85f, 0f, -26f), new Vector3(86f, alto, 96f)),
-            (new Vector3(-26f, 0f, -26f), new Vector3(86f, alto, -25f)), (new Vector3(-26f, 0f, 95f), new Vector3(86f, alto, 96f)) })
+            (new Vector3(-61f, 0f, -36f), new Vector3(-60f, alto, 96f)), (new Vector3(90f, 0f, -36f), new Vector3(91f, alto, 96f)),
+            (new Vector3(-61f, 0f, -36f), new Vector3(91f, alto, -35f)), (new Vector3(-61f, 0f, 95f), new Vector3(91f, alto, 96f)) })
         {
             var l = Caja("Limite_Mapa", min, max, "Concreto", g);
             Object.DestroyImmediate(l.GetComponent<MeshRenderer>());
         }
-        // Calle interna y parqueo al norte, jardines al oeste.
-        Caja("Calle_Norte", new Vector3(-25f, 0f, 72f), new Vector3(85f, 0.01f, 80f), "Escombros", g, false);
-        Caja("Jardin_Oeste", new Vector3(-20f, 0f, 0f), new Vector3(-3f, 0.02f, 66f), "Cesped", g, false);
+        Caja("Avenida", new Vector3(-60f, 0f, -24f), new Vector3(90f, 0.01f, -15f), "Asfalto", g, false);
+        Caja("Vereda_Frontal", new Vector3(-60f, 0f, -15f), new Vector3(90f, 0.015f, -12f), "PisoPasillo", g, false);
+        Caja("Cesped_Frontal", new Vector3(-14f, 0f, -12f), new Vector3(38f, 0.01f, -4.6f), "Cesped", g, false);
+        Caja("Cesped_Oeste", new Vector3(-48f, 0f, -12f), new Vector3(-33f, 0.02f, 75f), "Cesped", g, false);
+        Caja("Cesped_Trasero", new Vector3(-33f, 0f, 70f), new Vector3(70f, 0.02f, 90f), "Cesped", g, false);
+
+        // Puentecito sobre la canaleta: rampa beige a la izquierda y 2 escalones a la derecha.
+        Transform acceso = Grupo("Acceso_Frontal", g);
+        Caja("Puentecito_Losa", new Vector3(9f, 0.15f, -4.9f), new Vector3(15f, BaseY, -2.9f), "Beige", acceso);
+        Rampa("Rampa_Beige_Izquierda", new Vector3(10.5f, 0f, -8.6f), new Vector3(10.5f, BaseY, -4.9f), 3f, "Beige", acceso);
+        Caja("Escalon_1", new Vector3(12f, 0f, -6.4f), new Vector3(15f, 0.12f, -4.9f), "Beige", acceso);
+        Caja("Escalon_2", new Vector3(12f, 0f, -5.65f), new Vector3(15f, 0.24f, -4.9f), "Beige", acceso);
+        foreach (float x in new[] { 9.05f, 14.95f }) Tubo("Baranda_Puente", new Vector3(x, BaseY + 0.9f, -4.9f), new Vector3(x, BaseY + 0.9f, -2.9f), 0.05f, "Barandal", acceso);
+        // Pórtico de doble altura con 2 columnas grises y las banderas entre ellas.
+        Caja("Atrio_Portico", new Vector3(6f, 0f, -2.9f), new Vector3(18f, BaseY, 0f), "Beige", acceso);
+        Caja("Columna_Portico_Izq", new Vector3(7.3f, BaseY, -2.9f), new Vector3(8.3f, Y(2), -2.1f), "ColumnaGris", acceso);
+        Caja("Columna_Portico_Der", new Vector3(15.7f, BaseY, -2.9f), new Vector3(16.7f, Y(2), -2.1f), "ColumnaGris", acceso);
+        Caja("Losa_Portico", new Vector3(6.8f, Y(2) - 0.35f, -3.1f), new Vector3(17.2f, Y(2), 0f), "Fachada", acceso, false);
+        Bandera(acceso, "Bandera_SantaCruz", new Vector3(10.6f, BaseY, -2.5f), new[] { "VerdeBandera", "Linea", "VerdeBandera" });
+        Bandera(acceso, "Bandera_Bolivia", new Vector3(13.0f, BaseY, -2.5f), new[] { "Rojo", "Amarillo", "VerdeBandera" });
+        // Setos verdes frondosos flanqueando el acceso.
+        CajaCentro("Seto_Acceso_Izq", new Vector3(5.9f, 0.55f, -6.5f), new Vector3(5.6f, 1.1f, 1.8f), "Seto", acceso);
+        CajaCentro("Seto_Acceso_Der", new Vector3(18.1f, 0.55f, -6.5f), new Vector3(5.6f, 1.1f, 1.8f), "Seto", acceso);
+        CajaCentro("Seto_Fachada_Izq", new Vector3(3.1f, 0.5f, -1.7f), new Vector3(5.2f, 1f, 1.6f), "Seto", acceso);
+        CajaCentro("Seto_Fachada_Der", new Vector3(20.9f, 0.5f, -1.7f), new Vector3(5.2f, 1f, 1.6f), "Seto", acceso);
+        // Plataformas de las salidas lateral (emergencia, hacia la cancha) y trasera.
+        Caja("Plataforma_Salida_Emergencia", new Vector3(24f, 0f, 32f), new Vector3(25.4f, BaseY, 36f), "Concreto", g);
+        Caja("Plataforma_Salida_Trasera", new Vector3(9.6f, 0f, 66f), new Vector3(14.4f, BaseY, 67.4f), "Concreto", g);
+
+        // Izquierda: parqueo de ladrillo rojizo, vereda, pasillo techado, bolardos y palmeras.
+        Transform pq = Grupo("Parqueo_Izquierdo", g);
+        Caja("Parqueo_Ladrillo", new Vector3(-32f, 0f, -2f), new Vector3(-6.5f, 0.02f, 62f), "Ladrillo", pq, false);
+        for (float z = 0f; z <= 60f; z += 3f)
+        {
+            Caja("Linea_Parqueo", new Vector3(-31.5f, 0.02f, z - 0.05f), new Vector3(-26f, 0.03f, z + 0.05f), "Linea", pq, false);
+            Caja("Linea_Parqueo", new Vector3(-12.5f, 0.02f, z - 0.05f), new Vector3(-7f, 0.03f, z + 0.05f), "Linea", pq, false);
+        }
+        int ca = 0;
+        foreach (float z in new[] { 1.5f, 7.5f, 10.5f, 19.5f, 28.5f, 37.5f, 46.5f, 52.5f })
+        {
+            Auto(pq, new Vector3(-28.7f, 0f, z), ca++);
+            if (ca % 2 == 0) Auto(pq, new Vector3(-9.8f, 0f, z + 3f), ca + 3);
+        }
+        Caja("Vereda_Lateral", new Vector3(-6.5f, 0f, -2f), new Vector3(-0.6f, 0.03f, 66f), "PisoPasillo", pq, false);
+        Transform pt = Grupo("Pasillo_Techado", pq);
+        for (float z = -1f; z <= 61f; z += 5f)
+            foreach (float x in new[] { -5.4f, -1.6f })
+                Tubo("Poste_Metalico", new Vector3(x, 0f, z), new Vector3(x, 2.7f, z), 0.1f, "Barandal", pt);
+        foreach (float s in new[] { -1f, 1f })
+        {
+            var t = CajaCentro("Techo_DosAguas", new Vector3(-3.5f + s * 1.0f, 3.05f, 30f), new Vector3(2.3f, 0.05f, 63f), "Aluminio", pt, false);
+            t.transform.rotation = Quaternion.Euler(0f, 0f, s * -18f);
+        }
+        for (float z = 0f; z <= 60f; z += 3f)
+            CajaCentro("Bolardo_Amarillo", new Vector3(-6.8f, 0.4f, z), new Vector3(0.2f, 0.8f, 0.2f), "Amarillo", pq, false);
+        for (float z = -6f; z <= 66f; z += 12f) Palmera(g, new Vector3(-38f, 0f, z));
+        foreach (var v in new[] { new Vector3(-9f, 0f, -8f), new Vector3(-2f, 0f, -9f), new Vector3(27f, 0f, -8.5f), new Vector3(34f, 0f, -9f), new Vector3(28f, 0f, 70f), new Vector3(-4f, 0f, 72f) })
+            Palmera(g, v);
+    }
+
+    static void Bandera(Transform g, string nombre, Vector3 basePos, string[] franjas)
+    {
+        Transform b = Grupo(nombre, g);
+        Tubo("Asta", basePos, basePos + Vector3.up * 5.4f, 0.07f, "Metal", b);
+        for (int i = 0; i < franjas.Length; i++)
+            CajaCentro("Franja_" + franjas[i], basePos + new Vector3(0.75f, 5.25f - 0.14f - i * 0.28f, 0f), new Vector3(1.4f, 0.28f, 0.02f), franjas[i], b, false);
+    }
+
+    static void Palmera(Transform g, Vector3 p)
+    {
+        Transform t = Grupo("Palmera", g);
+        Tubo("Tronco", p, p + Vector3.up * 6f, 0.35f, "Tronco", t);
+        for (int i = 0; i < 6; i++)
+        {
+            var h = CajaCentro("Hoja", p + Vector3.up * 6f, new Vector3(0.6f, 0.05f, 3.2f), "Hoja", t, false);
+            h.transform.rotation = Quaternion.Euler(20f, i * 60f, 0f);
+            h.transform.position += h.transform.rotation * new Vector3(0f, 0f, 1.4f);
+        }
+    }
+
+    static void Auto(Transform g, Vector3 p, int color)
+    {
+        Transform a = Grupo("Auto_Estacionado", g);
+        CajaCentro("Carroceria", p + new Vector3(0f, 0.6f, 0f), new Vector3(4.2f, 0.7f, 1.8f), "Camisa" + (color % 6), a);
+        CajaCentro("Cabina", p + new Vector3(-0.2f, 1.2f, 0f), new Vector3(2.2f, 0.55f, 1.6f), "Vidrio", a, false);
+        foreach (float dx in new[] { -1.35f, 1.35f })
+            foreach (float dz in new[] { -0.85f, 0.85f })
+                Tubo("Rueda", p + new Vector3(dx, 0.33f, dz - 0.12f), p + new Vector3(dx, 0.33f, dz + 0.12f), 0.66f, "Monitor", a);
     }
 
     static Transform PatioYZonaSegura()
     {
-        Transform g = Grupo("Patio_Cancha_PuntoEncuentro");
-        Caja("Cancha_Sintetica", new Vector3(30f, 0f, 14f), new Vector3(62f, 0.04f, 52f), "Cesped", g);
-        Caja("Linea_Centro", new Vector3(30f, 0.04f, 32.9f), new Vector3(62f, 0.05f, 33.1f), "Linea", g, false);
-        foreach (float x in new[] { 30.5f, 61.5f }) Caja("Linea_Banda", new Vector3(x - 0.1f, 0.04f, 14f), new Vector3(x + 0.1f, 0.05f, 52f), "Linea", g, false);
-        foreach (float z in new[] { 14.5f, 51.5f }) Caja("Linea_Fondo", new Vector3(30f, 0.04f, z - 0.1f), new Vector3(62f, 0.05f, z + 0.1f), "Linea", g, false);
-        // Caminera desde las salidas hacia el patio.
-        Caja("Caminera_Este", new Vector3(24f, 0f, 46f), new Vector3(30f, 0.03f, 56f), "PisoPasillo", g, false);
+        Transform g = Grupo("Cancha_Futbol_PuntoEncuentro");
+        Caja("Cancha_Futbol_Cesped", new Vector3(30f, 0f, 6f), new Vector3(66f, 0.04f, 60f), "Cesped", g);
+        foreach (float x in new[] { 31f, 65f }) Caja("Linea_Banda", new Vector3(x - 0.06f, 0.04f, 7f), new Vector3(x + 0.06f, 0.05f, 59f), "Linea", g, false);
+        foreach (float z in new[] { 7f, 33f, 59f }) Caja("Linea_Fondo_Centro", new Vector3(31f, 0.04f, z - 0.06f), new Vector3(65f, 0.05f, z + 0.06f), "Linea", g, false);
+        foreach (float z in new[] { 7f, 59f })
+        {
+            float s = z < 30f ? 1f : -1f;
+            Caja("Linea_Area", new Vector3(40f, 0.04f, z + s * 8f - 0.06f), new Vector3(56f, 0.05f, z + s * 8f + 0.06f), "Linea", g, false);
+            foreach (float x in new[] { 44.3f, 51.7f }) Tubo("Arco_Poste", new Vector3(x, 0f, z), new Vector3(x, 2.44f, z), 0.12f, "Linea", g);
+            Tubo("Arco_Travesano", new Vector3(44.3f, 2.44f, z), new Vector3(51.7f, 2.44f, z), 0.12f, "Linea", g);
+        }
+        Caja("Caminera_Salida_Emergencia", new Vector3(25.4f, 0f, 31f), new Vector3(31f, 0.03f, 37f), "PisoPasillo", g, false);
 
         var zona = new GameObject("ZonaSegura");
         zona.transform.SetParent(g, false);
-        zona.transform.position = new Vector3(46f, 2f, 33f);
+        zona.transform.position = new Vector3(48f, 2f, 33f);
         var caja = zona.AddComponent<BoxCollider>();
-        caja.size = new Vector3(30f, 4f, 36f);
+        caja.size = new Vector3(32f, 4f, 48f);
         caja.isTrigger = true;
         var rb = zona.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         zona.AddComponent<ZonaSegura>();
-        Texto3D("PUNTO DE ENCUENTRO", new Vector3(46f, 3.5f, 52.5f), Quaternion.identity, 6f, Color.green, g);
-        CajaCentro("Cartel_Poste", new Vector3(46f, 1.5f, 52.8f), new Vector3(0.15f, 3f, 0.15f), "Metal", g);
-        return Punto("PuntoEncuentro", new Vector3(46f, 0.05f, 33f), g);
+        var t = Texto3D("PUNTO DE ENCUENTRO", new Vector3(30.55f, 3.5f, 33f), Quaternion.Euler(0f, 90f, 0f), 6f, Color.green, g);
+        t.rectTransform.sizeDelta = new Vector2(8f, 1.2f);
+        CajaCentro("Cartel_Poste", new Vector3(30.4f, 1.5f, 33f), new Vector3(0.15f, 3f, 0.15f), "Metal", g);
+        return Punto("PuntoEncuentro", new Vector3(48f, 0.05f, 33f), g);
     }
 
     // ------------------------------------------------------------------ edificio
-    struct Ambiente236 { public bool oeste; public float z0, z1; public string nombre; public string tipo; }
+    struct Ambiente236 { public bool oeste; public float z0, z1; public string nombre; public string tipo; public int piso; }
+    const float ZPasillo = 24f;   // el pasillo largo de aulas empieza detrás del hall de gradas/ascensor
 
-    // Distribución real: baños al fondo (extremo sur) de TODOS los pisos, aulas en PB/P1/P2
-    // y laboratorios de cómputo/redes en el último piso (Piso 3).
+    // Franja Z 24-66: aulas/laboratorios a ambos lados del pasillo y baños al FONDO
+    // (izquierda = hombres, derecha = mujeres, mirando hacia el fondo).
     static List<Ambiente236> Distribucion(int piso)
     {
         var l = new List<Ambiente236>();
-        void A(bool oeste, float z0, float z1, string n, string t) => l.Add(new Ambiente236 { oeste = oeste, z0 = z0, z1 = z1, nombre = n, tipo = t });
-        A(true, 0, 11, "Baños " + NombrePiso[piso], "banos");
+        void A(bool oeste, float z0, float z1, string n, string t) => l.Add(new Ambiente236 { oeste = oeste, z0 = z0, z1 = z1, nombre = n, tipo = t, piso = piso });
         if (piso == 0)
         {
-            A(true, 11, 22, "Aula 236-01", "aula"); A(true, 22, 44, "Auditorio 236", "auditorio");
-            A(true, 44, 55, "Aula 236-02", "aula"); A(true, 55, 66, "Vestíbulo", "vestibulo");
-            A(false, 10, 22, "Decanatura FICCT", "oficina"); A(false, 22, 34, "Dirección de Carreras", "oficina");
-            A(false, 34, 46, "Sala de Docentes", "oficina"); A(false, 46, 56, "Hall Este", "vestibulo");
+            A(true, 24, 34, "Centro Interno de Sistemas", "oficina"); A(true, 34, 46, "Aula 236-01", "aula"); A(true, 46, 58, "Aula 236-02", "aula");
+            A(false, 24, 32, "Cajas", "cajas"); A(false, 32, 36, "Salida de Emergencia", "vestibulo");
+            A(false, 36, 47, "Aula 236-03", "aula"); A(false, 47, 58, "Aula 236-04", "aula");
         }
-        else if (piso < 3)
+        else if (piso < 4)
         {
             int b = piso * 10;
-            A(true, 11, 22, "Aula 236-" + (b + 1), "aula"); A(true, 22, 33, "Aula 236-" + (b + 2), "aula");
-            A(true, 33, 44, "Aula 236-" + (b + 3), "aula"); A(true, 44, 55, "Aula 236-" + (b + 4), "aula");
-            A(true, 55, 66, "Aula 236-" + (b + 5), "aula");
-            A(false, 10, 22, "Aula 236-" + (b + 6), "aula"); A(false, 22, 34, "Aula 236-" + (b + 7), "aula");
-            A(false, 34, 46, "Aula 236-" + (b + 8), "aula"); A(false, 46, 56, "Aula 236-" + (b + 9), "aula");
+            float[] c = { 24f, 35.33f, 46.67f, 58f };
+            for (int k = 0; k < 3; k++) A(true, c[k], c[k + 1], "Aula 236-" + (b + k + 1), "aula");
+            for (int k = 0; k < 3; k++) A(false, c[k], c[k + 1], "Aula 236-" + (b + k + 4), "aula");
         }
         else
         {
-            A(true, 11, 33, "Laboratorio de Cómputo 1", "lab"); A(true, 33, 55, "Laboratorio de Cómputo 2", "lab");
-            A(true, 55, 66, "Laboratorio de Robótica", "lab");
-            A(false, 10, 34, "Laboratorio de Redes y Telecom.", "lab"); A(false, 34, 56, "Laboratorio de Cómputo 3", "lab");
+            A(true, 24, 41, "Laboratorio de Cómputo 1", "lab"); A(true, 41, 58, "Laboratorio de Cómputo 2", "lab");
+            A(false, 24, 41, "Laboratorio de Redes y Telecom.", "lab"); A(false, 41, 58, "Laboratorio de Cómputo 3", "lab");
         }
+        A(true, 58, 66, "Baño Hombres", "banos");
+        A(false, 58, 66, "Baño Mujeres", "banos");
         return l;
     }
 
@@ -449,7 +611,7 @@ public static class ConstruirEscenarioFICCT
         foreach (var a in Distribucion(piso))
             if (a.nombre.Contains(nombreContiene))
                 return new Vector3(a.oeste ? 5f : 19f, Y(piso), (a.z0 + a.z1) / 2f);
-        return new Vector3(12f, Y(piso), 33f);
+        return new Vector3(12f, Y(piso), 45f);
     }
 
     static Bounds LimitesAmbiente(int piso, string nombreContiene)
@@ -460,56 +622,59 @@ public static class ConstruirEscenarioFICCT
         return new Bounds();
     }
 
+    static void LucesSala(Transform g, float xc, float y, float z0, float z1, string nombre, bool alongZ = false)
+    {
+        float largo = z1 - z0;
+        int nl = largo > 12f ? 2 : 1;
+        for (int k = 0; k < nl; k++)
+            lucesNormales.Add(Luz("Luz_" + nombre, new Vector3(xc, y + 2.9f, z0 + largo * (k + 0.5f) / nl), new Color(1f, 0.97f, 0.92f), 3.2f, 12f, g));
+        int nLum = largo > 15f ? 3 : 2;
+        for (int k = 0; k < nLum; k++) Fluorescente(g, new Vector3(xc, y + 3f, z0 + largo * (k + 0.5f) / nLum), alongZ);
+    }
+
     static void ConstruirPiso(int p)
     {
         Transform g = Grupo(NombrePiso[p]);
         float y = Y(p);
-        // Losa (con huecos para las escaleras en los pisos superiores).
-        Caja("Losa_Oeste_Pasillo", new Vector3(0f, y - 0.25f, 0f), new Vector3(14f, y, Largo), p == 0 ? "PisoCeramica" : "PisoCeramica", g);
-        Caja("Losa_Este", new Vector3(14f, y - 0.25f, 10f), new Vector3(Ancho, y, 56f), "PisoCeramica", g);
-        Caja("Piso_Pasillo", new Vector3(10f, y, 0f), new Vector3(14f, y + 0.005f, Largo), "PisoPasillo", g, false);
-        if (p == 0)
-        {
-            Caja("Losa_EscaleraSur", new Vector3(14f, y - 0.25f, 0f), new Vector3(Ancho, y, 10f), "PisoCeramica", g);
-            Caja("Losa_EscaleraNorte", new Vector3(14f, y - 0.25f, 56f), new Vector3(Ancho, y, Largo), "PisoCeramica", g);
-        }
-        else
-        {
-            bool impar = p % 2 == 1;
-            // Descanso activo de cada escalera en este piso.
-            Caja("Descanso_Sur", new Vector3(14f, y - 0.25f, impar ? 8f : 0f), new Vector3(Ancho, y, impar ? 10f : 2f), "PisoCeramica", g);
-            Caja("Descanso_Norte", new Vector3(14f, y - 0.25f, impar ? 56f : 64f), new Vector3(Ancho, y, impar ? 58f : 66f), "PisoCeramica", g);
-        }
+        float yb = p == 0 ? 0f : y - 0.25f;
+        // Losas (en el hueco de la escalera X 0-10, Z 12-24 sólo va el descanso activo).
+        Caja("Losa_Frontal", new Vector3(0f, yb, 0f), new Vector3(Ancho, y, 12f), "PisoCeramica", g);
+        Caja("Losa_Hall", new Vector3(10f, yb, 12f), new Vector3(Ancho, y, ZPasillo), "PisoCeramica", g);
+        Caja("Losa_Aulas", new Vector3(0f, yb, ZPasillo), new Vector3(Ancho, y, Largo), "PisoCeramica", g);
+        if (p == 0) Caja("Losa_Escalera", new Vector3(0f, yb, 12f), new Vector3(10f, y, ZPasillo), "PisoCeramica", g);
+        else if (p % 2 == 1) Caja("Descanso_Escalera", new Vector3(0f, yb, 22f), new Vector3(10f, y, 24f), "Terrazo", g);
+        else Caja("Descanso_Escalera", new Vector3(0f, yb, 12f), new Vector3(10f, y, 14f), "Terrazo", g);
+        Caja("Piso_Pasillo", new Vector3(10f, y, ZPasillo), new Vector3(14f, y + 0.005f, Largo), "PisoPasillo", g, false);
+        Caja("Piso_Hall", new Vector3(10.1f, y, 12.1f), new Vector3(Ancho - 0.1f, y + 0.005f, ZPasillo), "PisoPasillo", g, false);
 
-        // Muros exteriores.
-        var huecosSur = new List<Vector2>(); var huecosNorte = new List<Vector2>(); var huecosEste = new List<Vector2>();
-        if (p == 0)
-        {
-            huecosNorte.Add(new Vector2(10.2f, 13.8f));     // entrada principal (norte, al final del pasillo)
-            huecosSur.Add(new Vector2(14.8f, 18.2f));       // salida de emergencia (escalera sur)
-            huecosEste.Add(new Vector2(49f, 53f));          // salida al patio/cancha
-        }
-        MuroX(g, 0f, 0f, Ancho, y, "ParedBlanca", huecosSur.ToArray());
-        MuroX(g, Largo, 0f, Ancho, y, "ParedBlanca", huecosNorte.ToArray());
-        MuroZ(g, 0f, 0f, Largo, y, "ParedBlanca");
-        MuroZ(g, Ancho, 0f, Largo, y, "ParedBlanca", huecosEste.ToArray());
-        Fachada(g, p, y);
+        // Muros exteriores con ventanas reales (vanos con vidrio transparente).
+        var puertasFrente = new List<Vector2>(); var abiertoFrente = new List<Vector2>();
+        var puertasFondo = new List<Vector2>(); var puertasEste = new List<Vector2>();
+        if (p == 0) { puertasFrente.Add(new Vector2(10.2f, 13.8f)); puertasFondo.Add(new Vector2(10.2f, 13.8f)); puertasEste.Add(new Vector2(32.4f, 35.6f)); }
+        if (p == 1) abiertoFrente.Add(new Vector2(6f, 16f));    // balcón abierto sobre el pórtico
+        var banos = new List<Vector2> { new Vector2(58f, 66f) };
+        MuroExterior(g, false, 0f, 0f, Ancho, y, puertasFrente, abiertoFrente, null, null);
+        MuroExterior(g, false, Largo, 0f, Ancho, y, puertasFondo, null, null, null);
+        MuroExterior(g, true, 0f, 0f, Largo, y, null, null, null, banos);
+        MuroExterior(g, true, Ancho, 0f, Largo, y, puertasEste, null, new List<Vector2> { new Vector2(14.6f, 19.4f) }, banos);
+        if (p == 1) Balcon(g, y);
+        FranjaFrontal(g, p, y);
+        HallYEscalera(g, p, y);
 
-        // Aulas y ambientes.
+        // Pasillo largo de aulas (Z 24-66).
         var oesteHuecos = new List<Vector2>(); var esteHuecos = new List<Vector2>();
         foreach (var a in Distribucion(p))
         {
             float xMuro = a.oeste ? 10f : 14f;
-            bool abierto = a.tipo == "vestibulo";
-            if (abierto) (a.oeste ? oesteHuecos : esteHuecos).Add(new Vector2(a.z0 + 0.3f, a.z1 - 0.3f));
+            if (a.tipo == "vestibulo") (a.oeste ? oesteHuecos : esteHuecos).Add(new Vector2(a.z0 + 0.3f, a.z1 - 0.3f));
             else
             {
-                bool doble = a.tipo == "lab" || a.tipo == "auditorio";
-                // El acceso norte del Lab. de Cómputo 1 lleva la puerta cortahumo (misión) en vez de la de madera.
-                bool cortahumo = p == 3 && a.nombre.Contains("Cómputo 1");
-                float zPuerta = a.z1 - 2f;
+                bool doble = a.tipo == "lab";
+                // El acceso del Lab. de Cómputo 1 (Piso 4) lleva la puerta cortahumo (misión).
+                bool cortahumo = p == 4 && a.nombre.Contains("Cómputo 1");
+                float zPuerta = a.tipo == "banos" ? a.z1 - 3f : a.z1 - 2f;
                 (a.oeste ? oesteHuecos : esteHuecos).Add(Hueco(zPuerta));
-                if (doble) { if (!cortahumo) PuertaDoble(g, xMuro, zPuerta, y, a.oeste); }
+                if (doble) { if (!cortahumo) PuertaVidrio(g, xMuro, zPuerta, y, a.oeste); }
                 else PuertaMadera(g, xMuro, zPuerta, y, a.oeste);
                 PlacaPuerta(g, a, xMuro, zPuerta, y);
                 if (a.tipo == "aula" || a.tipo == "lab") Mural(g, a.oeste, xMuro, zPuerta - 1.5f, y);
@@ -517,69 +682,380 @@ public static class ConstruirEscenarioFICCT
                 {
                     float z2 = a.z0 + 2f;
                     (a.oeste ? oesteHuecos : esteHuecos).Add(Hueco(z2));
-                    PuertaDoble(g, xMuro, z2, y, a.oeste);
+                    PuertaVidrio(g, xMuro, z2, y, a.oeste);
                 }
             }
-            // Muro divisorio al final del ambiente.
-            if (a.oeste && a.z1 < Largo) MuroX(g, a.z1, 0f, 10f, y, "ParedBlanca");
-            if (!a.oeste && a.z1 <= 56f) MuroX(g, a.z1, 14f, Ancho, y, "ParedBlanca");
+            if (a.z1 < Largo) MuroX(g, a.z1, a.oeste ? 0f : 14f, a.oeste ? 10f : Ancho, y, "ParedBlanca");
             Mobiliario(g, a, y);
-            // Luz del ambiente con luminarias fluorescentes de doble tubo.
-            Vector3 c = new Vector3(a.oeste ? 5f : 19f, y + 2.9f, (a.z0 + a.z1) / 2f);
-            lucesNormales.Add(Luz("Luz_" + a.nombre, c, new Color(1f, 0.97f, 0.9f), 2.2f, 11f, g));
-            float largoAmb = a.z1 - a.z0;
-            int nLum = largoAmb > 15f ? 3 : 2;
-            for (int k = 0; k < nLum; k++)
-                Fluorescente(g, new Vector3(c.x, y + 3f, a.z0 + largoAmb * (k + 0.5f) / nLum), false);
+            LucesSala(g, a.oeste ? 5f : 19f, y, a.z0, a.z1, a.nombre);
         }
-        // Muro sur de la banda este (contra la escalera sur): z=10 ya lo cubren las aulas; muro norte de escalera sur:
-        MuroX(g, 10f, 14f, Ancho, y, "ParedBlanca");
-        // Muros del pasillo (oeste X=10, este X=14). Las escaleras dejan un hueco en su descanso activo.
-        MuroZ(g, 10f, 0f, Largo, y, "ParedBlanca", oesteHuecos.ToArray());
-        bool impar2 = p % 2 == 1;
-        Vector2 accesoSur = p == 0 ? new Vector2(0.2f, 2f) : (impar2 ? new Vector2(8f, 9.8f) : new Vector2(0.2f, 2f));
-        Vector2 accesoNorte = p == 0 ? new Vector2(64f, 65.8f) : (impar2 ? new Vector2(56.2f, 58f) : new Vector2(64f, 65.8f));
-        esteHuecos.Add(accesoSur); esteHuecos.Add(accesoNorte);
-        MuroZ(g, 14f, 0f, Largo, y, "ParedBlanca", esteHuecos.ToArray());
+        // Inicio de las aulas este (Z = 24). En PB lleva las ventanillas de CAJAS hacia el hall.
+        if (p == 0)
+        {
+            Transform cj = Grupo("Ventanillas_Cajas", g);
+            MuroX(cj, ZPasillo, 14f, Ancho, y, "ParedBlanca", Hueco(17f, 2.2f), Hueco(21f, 2.2f));
+            foreach (float x in new[] { 17f, 21f })
+            {
+                CajaCentro("Mostrador_Caja", new Vector3(x, y + 0.52f, ZPasillo), new Vector3(2.2f, 1.04f, 0.3f), "Granito", cj);
+                var v = CajaCentro("Vidrio_Caja", new Vector3(x, y + 1.95f, ZPasillo), new Vector3(2.2f, 0.7f, 0.03f), "VidrioClaro", cj);
+                v.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            CajaCentro("Letrero_Cajas_Fondo", new Vector3(19f, y + 2.65f, ZPasillo - 0.13f), new Vector3(4.4f, 0.5f, 0.03f), "AzulMarino", cj, false);
+            var tc = Texto3D("CAJAS", new Vector3(19f, y + 2.65f, ZPasillo - 0.15f), Quaternion.identity, 3f, Color.white, cj);
+            tc.rectTransform.sizeDelta = new Vector2(4f, 0.45f);
+        }
+        else MuroX(g, ZPasillo, 14f, Ancho, y, "ParedBlanca");
+        MuroZ(g, 10f, ZPasillo, Largo, y, "ParedBlanca", oesteHuecos.ToArray());
+        MuroZ(g, 14f, ZPasillo, Largo, y, "ParedBlanca", esteHuecos.ToArray());
         DetallesPasillo(g, y, oesteHuecos, esteHuecos);
-        // Cielo raso blanco plano (deja libres los huecos de las escaleras).
-        Caja("CieloRaso_Oeste", new Vector3(0.1f, y + 3.02f, 0.1f), new Vector3(9.9f, y + 3.05f, Largo - 0.1f), "Techo", g, false);
-        Caja("CieloRaso_Este", new Vector3(14.1f, y + 3.02f, 10.1f), new Vector3(Ancho - 0.1f, y + 3.05f, 55.9f), "Techo", g, false);
+        Caja("CieloRaso_Frontal", new Vector3(0.1f, y + 3.02f, 0.1f), new Vector3(Ancho - 0.1f, y + 3.05f, 11.9f), "Techo", g, false);
+        Caja("CieloRaso_Hall", new Vector3(10.1f, y + 3.02f, 12f), new Vector3(Ancho - 0.1f, y + 3.05f, ZPasillo), "Techo", g, false);
+        Caja("CieloRaso_Aulas", new Vector3(0.1f, y + 3.02f, ZPasillo), new Vector3(Ancho - 0.1f, y + 3.05f, Largo - 0.1f), "Techo", g, false);
 
-        // Luces del pasillo cada 11 m.
-        for (float z = 5.5f; z < Largo; z += 11f)
+        for (float z = 29f; z < Largo; z += 10f)
         {
-            Vector3 c = new Vector3(12f, y + 2.9f, z);
-            lucesNormales.Add(Luz("Luz_Pasillo", c, new Color(1f, 0.97f, 0.9f), 1.8f, 9f, g));
-            Fluorescente(g, new Vector3(12f, y + 3f, z - 2.7f), true);
+            lucesNormales.Add(Luz("Luz_Pasillo", new Vector3(12f, y + 2.9f, z), new Color(1f, 0.97f, 0.92f), 2.6f, 10f, g));
+            Fluorescente(g, new Vector3(12f, y + 3f, z - 2.5f), true);
             Fluorescente(g, new Vector3(12f, y + 3f, z), true);
-            Fluorescente(g, new Vector3(12f, y + 3f, z + 2.7f), true);
+            Fluorescente(g, new Vector3(12f, y + 3f, z + 2.5f), true);
         }
-        // Luces de emergencia (se encienden al cortar la luz) y balizas rojas de alarma.
-        foreach (float z in new[] { 8f, 25f, 41f, 58f })
+        foreach (var pe in new[] { new Vector3(17f, 0f, 18f), new Vector3(12f, 0f, 32f), new Vector3(12f, 0f, 46f), new Vector3(12f, 0f, 60f) })
         {
-            var le = Luz("Luz_Emergencia", new Vector3(12f, y + 2.7f, z), new Color(1f, 0.85f, 0.6f), 1.2f, 10f, g);
-            lucesEmergencia.Add(le);
-            CajaCentro("Equipo_LuzEmergencia", new Vector3(10.15f, y + 2.6f, z), new Vector3(0.12f, 0.15f, 0.5f), "Linea", g, false);
+            lucesEmergencia.Add(Luz("Luz_Emergencia", new Vector3(pe.x, y + 2.7f, pe.z), new Color(1f, 0.85f, 0.6f), 1.2f, 10f, g));
+            if (pe.x == 12f) CajaCentro("Equipo_LuzEmergencia", new Vector3(10.15f, y + 2.6f, pe.z), new Vector3(0.12f, 0.15f, 0.5f), "Linea", g, false);
         }
-        foreach (float z in new[] { 16f, 50f })
+        foreach (float z in new[] { 28f, 52f })
         {
             lucesAlarma.Add(Luz("Baliza_Alarma", new Vector3(12f, y + 2.8f, z), new Color(1f, 0.1f, 0.05f), 0f, 12f, g));
             CajaCentro("Baliza", new Vector3(13.85f, y + 2.7f, z), new Vector3(0.15f, 0.2f, 0.2f), "Rojo", g, false);
         }
-        // Señales de salida sobre los accesos a las escaleras.
-        senalesSur.Add(Senal(g, new Vector3(13.85f, y + 2.45f, (accesoSur.x + accesoSur.y) / 2f), Quaternion.Euler(0f, -90f, 0f), "Senal_EscaleraSur_" + p));
-        Senal(g, new Vector3(13.85f, y + 2.45f, (accesoNorte.x + accesoNorte.y) / 2f), Quaternion.Euler(0f, -90f, 0f), "Senal_EscaleraNorte_" + p);
+        // Señales de salida (el frente del panel mira a quien la lee).
+        float zEsc = p % 2 == 0 ? 13.1f : 22.9f;
+        Senal(g, new Vector3(10.15f, y + 2.45f, zEsc), Quaternion.Euler(0f, 90f, 0f), "Senal_Gradas_" + p);
+        Senal(g, new Vector3(12f, y + 2.45f, 30f), Quaternion.identity, "Senal_Pasillo_" + p);
         if (p == 0)
         {
-            Senal(g, new Vector3(12f, y + 2.45f, 65.85f), Quaternion.Euler(0f, 180f, 0f), "Senal_SalidaPrincipal");
-            Senal(g, new Vector3(23.85f, y + 2.45f, 51f), Quaternion.Euler(0f, -90f, 0f), "Senal_SalidaEste");
-            senalesSur.Add(Senal(g, new Vector3(16.5f, y + 2.45f, 0.15f), Quaternion.identity, "Senal_SalidaEmergencia"));
+            Senal(g, new Vector3(12f, y + 2.45f, 0.15f), Quaternion.identity, "Senal_SalidaPrincipal");
+            Senal(g, new Vector3(23.85f, y + 2.45f, 34f), Quaternion.Euler(0f, -90f, 0f), "Senal_SalidaEmergencia_Cancha");
+            senalesSur.Add(Senal(g, new Vector3(12f, y + 2.45f, 65.85f), Quaternion.Euler(0f, 180f, 0f), "Senal_SalidaTrasera"));
         }
-        // Losa/cielo raso del último piso.
-        if (p == 3) Caja("Losa_Techo", new Vector3(0f, Y(4) - 0.25f, 0f), new Vector3(Ancho, Y(4), Largo), "Techo", g);
+        if (p == Pisos - 1) Caja("Losa_Techo", new Vector3(0f, Y(Pisos) - 0.25f, 0f), new Vector3(Ancho, Y(Pisos), Largo), "Techo", g);
     }
 
+    // Muro exterior con vanos reales: antepecho, dintel, machones y vidrio transparente.
+    static void MuroExterior(Transform g, bool alongZ, float c, float a0, float a1, float y, List<Vector2> puertas, List<Vector2> abiertos, List<Vector2> ciegos, List<Vector2> altas)
+    {
+        Transform f = Grupo("Muro_Exterior", g);
+        puertas = puertas ?? new List<Vector2>(); abiertos = abiertos ?? new List<Vector2>();
+        ciegos = ciegos ?? new List<Vector2>(); altas = altas ?? new List<Vector2>();
+        GameObject B(string n, float s0, float s1, float y0, float y1, string mat, float grosor)
+            => alongZ ? Caja(n, new Vector3(c - grosor / 2, y0, s0), new Vector3(c + grosor / 2, y1, s1), mat, f)
+                      : Caja(n, new Vector3(s0, y0, c - grosor / 2), new Vector3(s1, y1, c + grosor / 2), mat, f);
+        foreach (var h in puertas) B("Dintel", h.x, h.y, y + 2.3f, y + AltoMuro, "ParedBlanca", Muro);
+        foreach (Vector2 seg in Segmentos(a0, a1, puertas.Concat(abiertos), 0f))
+        {
+            float L = seg.y - seg.x;
+            int n = Mathf.FloorToInt((L - 0.5f) / 2.5f);
+            if (n < 1) { B("Muro", seg.x, seg.y, y, y + AltoMuro, "ParedBlanca", Muro); continue; }
+            float pier = (L - n * 2.0f) / (n + 1);
+            float s = seg.x;
+            for (int i = 0; i < n; i++)
+            {
+                B("Machon", s, s + pier, y, y + AltoMuro, "ParedBlanca", Muro);
+                float w0 = s + pier, w1 = w0 + 2.0f;
+                if (ciegos.Any(r => w1 > r.x && w0 < r.y)) B("Muro", w0, w1, y, y + AltoMuro, "ParedBlanca", Muro);
+                else
+                {
+                    float yAnt = altas.Any(r => w1 > r.x && w0 < r.y) ? 1.8f : 0.9f;
+                    B("Antepecho", w0, w1, y, y + yAnt, "ParedBlanca", Muro);
+                    B("Dintel_Ventana", w0, w1, y + 2.45f, y + AltoMuro, "ParedBlanca", Muro);
+                    var v = B("Vidrio_Ventana", w0, w1, y + yAnt, y + 2.45f, "VidrioClaro", 0.03f);
+                    v.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    float m = (w0 + w1) / 2f;
+                    var pl = B("Parteluz_Aluminio", m - 0.03f, m + 0.03f, y + yAnt, y + 2.45f, "Aluminio", 0.06f);
+                    Object.DestroyImmediate(pl.GetComponent<Collider>());
+                }
+                s = w1;
+            }
+            B("Machon", s, seg.y, y, y + AltoMuro, "ParedBlanca", Muro);
+        }
+    }
+
+    static void PlacaTexto(Transform g, string txt, Vector3 pos, float rotY, float ancho)
+    {
+        var rot = Quaternion.Euler(0f, rotY, 0f);
+        var placa = CajaCentro("Placa_" + txt, pos, new Vector3(ancho, 0.4f, 0.03f), "PlacaAzul", g, false);
+        placa.transform.rotation = rot;
+        var t = Texto3D(txt, pos - rot * Vector3.forward * 0.025f, rot, 1.4f, Color.white, g);
+        t.rectTransform.sizeDelta = new Vector2(ancho - 0.06f, 0.36f);
+        t.enableAutoSizing = true; t.fontSizeMin = 0.2f; t.fontSizeMax = 1.4f;
+    }
+
+    static void Escudo(Transform g, string nombre, Vector3 centro, string texto, float rotY, float diametro)
+    {
+        Quaternion rot = Quaternion.Euler(0f, rotY, 0f);
+        Vector3 haciaVisor = rot * Vector3.back;
+        foreach (var (d, mat, off) in new[] { (diametro, "AzulMarino", 0f), (diametro * 0.8f, "Linea", 0.015f) })
+        {
+            var disco = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disco.name = nombre;
+            disco.transform.SetParent(g, false);
+            disco.transform.position = centro + haciaVisor * off;
+            disco.transform.rotation = rot * Quaternion.Euler(90f, 0f, 0f);
+            disco.transform.localScale = new Vector3(d, 0.01f, d);
+            disco.GetComponent<Renderer>().sharedMaterial = mats[mat];
+            Object.DestroyImmediate(disco.GetComponent<Collider>());
+        }
+        var t = Texto3D(texto, centro + haciaVisor * 0.035f, rot, diametro, mats["AzulMarino"].color, g);
+        t.rectTransform.sizeDelta = new Vector2(diametro * 0.75f, diametro * 0.4f);
+        t.enableAutoSizing = true; t.fontSizeMin = 0.2f; t.fontSizeMax = diametro * 2f;
+    }
+
+    static void PuertaVidrio(Transform g, float xMuro, float zCentro, float y, bool oeste)
+    {
+        float lado = oeste ? -1f : 1f;
+        foreach (var (zBorde, dir) in new[] { (zCentro + AnchoPuerta / 2f, -1f), (zCentro - AnchoPuerta / 2f, 1f) })
+        {
+            float z = zBorde + dir * 0.03f;
+            var v = Caja("Puerta_Vidrio_Abierta", new Vector3(xMuro + lado * 0.1f, y, z - 0.015f), new Vector3(xMuro + lado * 0.88f, y + 2.2f, z + 0.015f), "VidrioClaro", g, false);
+            v.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Caja("Marco_Puerta_Aluminio", new Vector3(xMuro + lado * 0.1f, y + 2.14f, z - 0.025f), new Vector3(xMuro + lado * 0.88f, y + 2.2f, z + 0.025f), "Aluminio", g, false);
+            Caja("Marco_Puerta_Aluminio", new Vector3(xMuro + lado * 0.1f, y, z - 0.025f), new Vector3(xMuro + lado * 0.88f, y + 0.08f, z + 0.025f), "Aluminio", g, false);
+        }
+    }
+
+    static void Balcon(Transform g, float y)
+    {
+        Transform b = Grupo("Balcon_Piso1", g);
+        var col = Caja("Baranda_Colision", new Vector3(6f, y, -0.05f), new Vector3(16f, y + 1.1f, 0.05f), "Barandal", b);
+        col.GetComponent<Renderer>().enabled = false;
+        for (float x = 6.1f; x <= 16f; x += 1.1f) Tubo("Parante_Metal", new Vector3(x, y, 0f), new Vector3(x, y + 1.0f, 0f), 0.05f, "Barandal", b);
+        foreach (float h in new[] { 0.3f, 0.55f, 0.8f }) Tubo("Baranda_Horizontal", new Vector3(6f, y + h, 0f), new Vector3(16f, y + h, 0f), 0.035f, "Barandal", b);
+        CajaCentro("Pasamanos_Madera", new Vector3(11f, y + 1.05f, 0f), new Vector3(10f, 0.08f, 0.14f), "Madera", b, false);
+        foreach (float x in new[] { 7f, 15f })
+        {
+            CajaCentro("Macetero", new Vector3(x, y + 0.3f, 1.2f), new Vector3(0.7f, 0.6f, 0.7f), "Concreto", b);
+            CajaCentro("Planta", new Vector3(x, y + 0.85f, 1.2f), new Vector3(0.8f, 0.6f, 0.8f), "Seto", b, false);
+        }
+    }
+
+    // Franja frontal (Z 0-12): al subir las gradas, girando a la derecha.
+    static void FranjaFrontal(Transform g, int p, float y)
+    {
+        Transform f = Grupo("Franja_Frontal", g);
+        string M = "ParedBlanca";
+        if (p == 0)
+        {
+            Transform hall = Grupo("Hall_Ingreso", f);
+            MuroX(f, 12f, 0f, Ancho, y, M, new Vector2(10.2f, 13.8f));
+            Transform sd = Grupo("Sala_Docentes", f);
+            MuroZ(sd, 14f, 0f, 12f, y, M, Hueco(9f));
+            PuertaMadera(sd, 14f, 9f, y, false);
+            PlacaTexto(sd, "SALA DE DOCENTES", new Vector3(13.88f, y + 2.62f, 9f), 90f, 1.8f);
+            CajaCentro("Mesa_Docentes", new Vector3(19f, y + 0.75f, 5.5f), new Vector3(1.6f, 0.06f, 6f), "Madera", sd);
+            for (float z = 3f; z <= 8.2f; z += 1.3f)
+                foreach (float x in new[] { 17.7f, 20.3f })
+                    CajaCentro("Silla_Docentes", new Vector3(x, y + 0.45f, z), new Vector3(0.45f, 0.08f, 0.45f), "Silla", sd, false);
+            CajaCentro("Estante_Docentes", new Vector3(23.6f, y + 1f, 10.5f), new Vector3(0.5f, 2f, 2f), "Madera", sd);
+            LucesSala(sd, 19f, y, 0f, 12f, "Sala_Docentes");
+            // Hall de ingreso: sillas de espera, pizarrón café, pantalla, tachos y escudos.
+            foreach (float x in new[] { 2.6f, 5.2f })
+            {
+                CajaCentro("Banca_Metal_Espera", new Vector3(x, y + 0.22f, 6f), new Vector3(0.5f, 0.44f, 5.6f), "Metal", hall);
+                for (float z = 3.5f; z <= 8.6f; z += 0.62f)
+                {
+                    CajaCentro("Silla_Espera", new Vector3(x, y + 0.47f, z), new Vector3(0.46f, 0.05f, 0.46f), "AsientoAzul", hall, false);
+                    CajaCentro("Respaldo_Espera", new Vector3(x + 0.22f, y + 0.72f, z), new Vector3(0.04f, 0.45f, 0.46f), "AsientoAzul", hall, false);
+                }
+            }
+            CajaCentro("Pizarron_Cafe", new Vector3(13.86f, y + 1.5f, 4f), new Vector3(0.05f, 1.2f, 3.6f), "PanelCafe", hall, false);
+            CajaCentro("Pantalla_Hall", new Vector3(8.6f, y + 2.1f, 11.86f), new Vector3(1.3f, 0.75f, 0.06f), "Monitor", hall, false);
+            CajaCentro("Tacho_Azul", new Vector3(9.4f, y + 0.4f, 1.0f), new Vector3(0.45f, 0.8f, 0.45f), "PlacaAzul", hall);
+            CajaCentro("Tacho_Rojo", new Vector3(9.4f, y + 0.4f, 1.6f), new Vector3(0.45f, 0.8f, 0.45f), "Rojo", hall);
+            Escudo(hall, "Escudo_FICCT_Hall", new Vector3(2.4f, y + 2.0f, 11.86f), "FICCT", 0f, 1.4f);
+            Escudo(hall, "Escudo_UAGRM_Hall", new Vector3(5.2f, y + 2.0f, 11.86f), "UAGRM", 0f, 1.4f);
+            var lema = Texto3D("¡Transparente y Emprendedora!", new Vector3(3.8f, y + 1.05f, 11.86f), Quaternion.identity, 1.2f, mats["AzulMarino"].color, hall);
+            lema.rectTransform.sizeDelta = new Vector2(4f, 0.4f);
+            LucesSala(hall, 5f, y, 0f, 12f, "Hall_Ingreso");
+            LucesSala(hall, 12f, y, 0f, 12f, "Hall_Ingreso_Centro", true);
+        }
+        else if (p == 1)
+        {
+            MuroX(f, 12f, 0f, Ancho, y, M, new Vector2(10.2f, 15.8f), Hueco(19.8f));
+            MuroZ(f, 6f, 0f, 12f, y, M, Hueco(9f));
+            PuertaMadera(f, 6f, 9f, y, true);
+            MuroZ(f, 16f, 0f, 12f, y, M);
+            PlacaTexto(f, "BALCÓN", new Vector3(13f, y + 2.62f, 12.12f), 180f, 1.6f);
+            PlacaTexto(f, "CPD", new Vector3(19.8f, y + 2.62f, 12.12f), 180f, 1.6f);
+            PlacaTexto(f, "SALA DE REUNIONES", new Vector3(6.12f, y + 2.62f, 9f), -90f, 1.8f);
+            Transform cpd = Grupo("CPD_Centro_Procesamiento_Datos", f);
+            for (int i = 0; i < 4; i++) CajaCentro("Rack_CPD", new Vector3(23.3f, y + 1.0f, 2f + i * 1.6f), new Vector3(0.8f, 2f, 0.7f), "Rack", cpd);
+            CajaCentro("Escritorio_CPD", new Vector3(18f, y + 0.75f, 3f), new Vector3(1.2f, 0.05f, 2.4f), "MesaClara", cpd);
+            CajaCentro("Mesa_Reuniones", new Vector3(3f, y + 0.75f, 5.5f), new Vector3(1.4f, 0.06f, 4.5f), "Madera", f);
+            LucesSala(f, 11f, y, 0f, 12f, "Balcon");
+            LucesSala(cpd, 20f, y, 0f, 12f, "CPD");
+            LucesSala(f, 3f, y, 0f, 12f, "Sala_Reuniones");
+        }
+        else if (p == 2 || p == 3)
+        {
+            MuroX(f, 12f, 0f, Ancho, y, M, Hueco(11f), Hueco(17f));
+            MuroZ(f, 12f, 0f, 12f, y, M);
+            string a = p == 2 ? "DIRECCIÓN DE CARRERA ING. INFORMÁTICA" : "DIRECCIÓN DE CARRERA REDES Y TELECOM.";
+            string b = p == 2 ? "DIRECCIÓN DE CARRERA ING. EN SISTEMAS" : "OFICINAS ADMINISTRATIVAS";
+            Transform da = Grupo("Direccion_Carrera_" + p, f);
+            PlacaTexto(da, a, new Vector3(11f, y + 2.62f, 12.12f), 180f, 1.55f);
+            PlacaTexto(da, b, new Vector3(17f, y + 2.62f, 12.12f), 180f, 2.4f);
+            foreach (float x in new[] { 6f, 18f })
+            {
+                CajaCentro("Escritorio", new Vector3(x, y + 0.75f, 5f), new Vector3(2.4f, 0.05f, 1.2f), "Madera", da);
+                CajaCentro("Silla_Oficina", new Vector3(x, y + 0.45f, 4f), new Vector3(0.5f, 0.08f, 0.5f), "Silla", da, false);
+                CajaCentro("Estante", new Vector3(x - 3f, y + 1f, 0.5f), new Vector3(2.5f, 2f, 0.5f), "Madera", da);
+            }
+            LucesSala(da, 6f, y, 0f, 12f, "Direccion_A");
+            LucesSala(da, 18f, y, 0f, 12f, "Direccion_B");
+        }
+        else
+        {
+            MuroX(f, 12f, 0f, Ancho, y, M, Hueco(11f), Hueco(19f));
+            Auditorio(f, y);
+        }
+    }
+
+    // Auditorio del Piso 4 (fotos oficiales FICCT 2026): parquet cálido en cuadros, telón rojo,
+    // cortinas azul marino, cielorraso blanco con luminarias, sillas plásticas blancas y mesa con mantel azul.
+    static void Auditorio(Transform f, float y)
+    {
+        Transform a = Grupo("Auditorio", f);
+        PlacaTexto(a, "AUDITORIO", new Vector3(15f, y + 2.62f, 12.12f), 180f, 2.4f);
+        for (int i = 0; i < 10; i++)
+            for (int k = 0; k < 5; k++)
+                Caja("Parquet", new Vector3(0.1f + i * 2.38f, y, 0.1f + k * 2.36f), new Vector3(0.1f + (i + 1) * 2.38f, y + 0.008f, 0.1f + (k + 1) * 2.36f), (i + k) % 2 == 0 ? "Parquet" : "ParquetOscuro", a, false);
+        Caja("Escenario_Auditorio", new Vector3(0.1f, y, 1f), new Vector3(3.2f, y + 0.4f, 11f), "Parquet", a);
+        Caja("Telon_Rojo", new Vector3(0.12f, y + 0.4f, 1.2f), new Vector3(0.32f, y + 3.0f, 10.8f), "Telon", a, false);
+        foreach (var s in new[] { new Vector2(3.4f, 10.1f), new Vector2(11.9f, 18.1f), new Vector2(19.9f, 23.9f) })
+            Caja("Cortina_AzulMarino", new Vector3(s.x, y + 0.1f, 11.7f), new Vector3(s.y, y + 2.95f, 11.88f), "Cortina", a, false);
+        Caja("Cortina_AzulMarino", new Vector3(23.7f, y + 0.1f, 0.3f), new Vector3(23.88f, y + 2.95f, 2.2f), "Cortina", a, false);
+        Caja("Cortina_AzulMarino", new Vector3(23.7f, y + 0.1f, 9.8f), new Vector3(23.88f, y + 2.95f, 11.7f), "Cortina", a, false);
+        CajaCentro("Mesa_Frontal_Mantel_Azul", new Vector3(2f, y + 0.4f + 0.38f, 6f), new Vector3(0.8f, 0.76f, 4f), "MantelAzul", a, false);
+        CajaCentro("Soporte_Monitor", new Vector3(2.6f, y + 0.4f + 0.7f, 9.6f), new Vector3(0.1f, 1.4f, 0.1f), "Metal", a, false);
+        CajaCentro("Pantalla_Auditorio", new Vector3(2.6f, y + 0.4f + 1.7f, 9.6f), new Vector3(0.08f, 0.9f, 1.6f), "Monitor", a, false);
+        Escudo(a, "Escudo_FICCT_Auditorio", new Vector3(0.35f, y + 2.4f, 6f), "FICCT", -90f, 0.9f);
+        for (float x = 5.5f; x < 22.5f; x += 1.1f)
+            for (float z = 1.2f; z < 11f; z += 0.62f)
+            {
+                if (z > 5.5f && z < 6.5f) continue;   // pasillo central
+                CajaCentro("Silla_Plastica_Blanca", new Vector3(x, y + 0.45f, z), new Vector3(0.45f, 0.05f, 0.45f), "PlasticoBlanco", a, false);
+                CajaCentro("Respaldo_Plastico", new Vector3(x + 0.21f, y + 0.72f, z), new Vector3(0.04f, 0.45f, 0.45f), "PlasticoBlanco", a, false);
+            }
+        foreach (float x in new[] { 6f, 12f, 18f })
+            foreach (float z in new[] { 3f, 9f })
+            {
+                var lum = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                lum.name = "Luminaria_Circular";
+                lum.transform.SetParent(a, false);
+                lum.transform.position = new Vector3(x, y + 3.0f, z);
+                lum.transform.localScale = new Vector3(0.5f, 0.02f, 0.5f);
+                lum.GetComponent<Renderer>().sharedMaterial = mats["Lampara"];
+                Object.DestroyImmediate(lum.GetComponent<Collider>());
+                lamparas.Add(lum.GetComponent<Renderer>());
+            }
+        LucesSala(a, 6f, y, 0f, 12f, "Auditorio_A");
+        LucesSala(a, 12f, y, 0f, 12f, "Auditorio_B");
+        LucesSala(a, 18f, y, 0f, 12f, "Auditorio_C");
+    }
+
+    // Hall de gradas y ascensor (X 10-24, Z 12-24) y caja de la escalera (X 0-10, Z 12-24).
+    static void HallYEscalera(Transform g, int p, float y)
+    {
+        Transform h = Grupo("Hall_Gradas", g);
+        Vector2 acceso = p % 2 == 0 ? new Vector2(12.2f, 14f) : new Vector2(22f, 23.8f);
+        if (p == 0)
+        {
+            MuroZ(h, 10f, 12f, ZPasillo, y, "ParedBlanca", acceso, new Vector2(16.5f, 19.5f));
+            Caja("Mostrador_Llaves", new Vector3(9.9f, y, 16.5f), new Vector3(10.1f, y + 0.95f, 19.5f), "Madera", h);
+            // Casita del encargado de llaves bajo las gradas, frente al ascensor.
+            Transform c = Grupo("Caseta_Encargado_Llaves", h);
+            Caja("Caseta_Cuerpo", new Vector3(5.7f, y, 15.6f), new Vector3(9.8f, y + 2.4f, 20.9f), "PanelCafe", c);
+            Caja("Techo_Caseta", new Vector3(5.6f, y + 2.4f, 15.5f), new Vector3(9.9f, y + 2.55f, 21f), "Madera", c, false);
+            CajaCentro("Ventanilla_Caseta", new Vector3(9.81f, y + 1.5f, 18f), new Vector3(0.02f, 0.9f, 2.6f), "Vidrio", c, false);
+            PlacaTexto(h, "ENCARGADO DE LLAVES", new Vector3(10.13f, y + 2.62f, 18f), -90f, 2.6f);
+        }
+        else MuroZ(h, 10f, 12f, ZPasillo, y, "ParedBlanca", acceso);
+        MuroX(h, ZPasillo, 0f, 10f, y, "ParedBlanca");
+        Caja("Relleno", new Vector3(9.9f, y + AltoMuro, 12f), new Vector3(10.1f, y + AlturaPiso, ZPasillo), "ParedBlanca", h, false);
+        Caja("Relleno", new Vector3(0f, y + AltoMuro, 11.9f), new Vector3(10f, y + AlturaPiso, 12.1f), "ParedBlanca", h, false);
+        Caja("Relleno", new Vector3(0f, y + AltoMuro, 23.9f), new Vector3(10f, y + AlturaPiso, 24.1f), "ParedBlanca", h, false);
+        var tp = Texto3D(p == 0 ? "PLANTA BAJA" : "PISO " + p, new Vector3(10.13f, y + 1.9f, 20.5f), Quaternion.Euler(0f, -90f, 0f), 2f, mats["AzulMarino"].color, h);
+        tp.rectTransform.sizeDelta = new Vector2(2.5f, 0.5f);
+        lucesNormales.Add(Luz("Luz_Hall", new Vector3(16f, y + 2.9f, 15f), new Color(1f, 0.97f, 0.92f), 3f, 12f, h));
+        lucesNormales.Add(Luz("Luz_Hall", new Vector3(16f, y + 2.9f, 21f), new Color(1f, 0.97f, 0.92f), 3f, 12f, h));
+        lucesNormales.Add(Luz("Luz_Gradas", new Vector3(5f, y + 2.9f, 18f), new Color(1f, 0.97f, 0.92f), 2.5f, 10f, h));
+        Fluorescente(h, new Vector3(16f, y + 3f, 15f), false);
+        Fluorescente(h, new Vector3(16f, y + 3f, 21f), false);
+    }
+
+    // Ascensor frente a las gradas, en la misma posición en los 5 niveles.
+    static void Ascensor()
+    {
+        Transform g = Grupo("Ascensor");
+        for (int p = 0; p < Pisos; p++)
+        {
+            float y = Y(p);
+            Transform a = Grupo("Ascensor_" + NombrePiso[p], g);
+            MuroZ(a, 21.8f, 15f, 19f, y, "ParedBlanca", Hueco(17f, 1.8f));
+            MuroX(a, 15f, 21.8f, Ancho, y, "ParedBlanca");
+            MuroX(a, 19f, 21.8f, Ancho, y, "ParedBlanca");
+            CajaCentro("Puerta_Ascensor_Izq", new Vector3(21.85f, y + 1.1f, 16.55f), new Vector3(0.06f, 2.2f, 0.88f), "AceroInox", a);
+            CajaCentro("Puerta_Ascensor_Der", new Vector3(21.85f, y + 1.1f, 17.45f), new Vector3(0.06f, 2.2f, 0.88f), "AceroInox", a);
+            CajaCentro("Marco_Ascensor", new Vector3(21.68f, y + 2.25f, 17f), new Vector3(0.05f, 0.1f, 2.0f), "Aluminio", a, false);
+            CajaCentro("Botonera_Ascensor", new Vector3(21.68f, y + 1.2f, 18.3f), new Vector3(0.04f, 0.3f, 0.15f), "AceroInox", a, false);
+            CajaCentro("Boton_Subir", new Vector3(21.655f, y + 1.27f, 18.3f), new Vector3(0.02f, 0.05f, 0.05f), "Ayuda", a, false);
+            CajaCentro("Boton_Bajar", new Vector3(21.655f, y + 1.13f, 18.3f), new Vector3(0.02f, 0.05f, 0.05f), "Ayuda", a, false);
+            var t = Texto3D("ASCENSOR", new Vector3(21.66f, y + 2.55f, 17f), Quaternion.Euler(0f, 90f, 0f), 2f, mats["AzulMarino"].color, a);
+            t.rectTransform.sizeDelta = new Vector2(2f, 0.35f);
+            var n = Texto3D(p == 0 ? "PB" : p.ToString(), new Vector3(21.66f, y + 2.88f, 17f), Quaternion.Euler(0f, 90f, 0f), 1.6f, Color.red, a);
+            n.rectTransform.sizeDelta = new Vector2(0.6f, 0.25f);
+        }
+    }
+
+    // Fachada: retícula/brise-soleil de hormigón blanco, paño vertical rojo, letreros y escudos.
+    static void FachadaExterior()
+    {
+        Transform g = Grupo("Fachada_BriseSoleil");
+        float yTop = Y(Pisos) + 1.3f;
+        for (float z = 0f; z <= Largo + 0.01f; z += 2.75f)
+        {
+            Caja("Aleta_Vertical", new Vector3(-0.7f, 0f, z - 0.08f), new Vector3(-0.1f, yTop, z + 0.08f), "Fachada", g, false);
+            if (z < 31.5f || z > 36.5f) Caja("Aleta_Vertical", new Vector3(Ancho + 0.1f, 0f, z - 0.08f), new Vector3(Ancho + 0.7f, yTop, z + 0.08f), "Fachada", g, false);
+        }
+        for (float x = 0f; x <= Ancho + 0.01f; x += 2.4f)
+        {
+            if (x < 6f || x > 18f) Caja("Aleta_Vertical", new Vector3(x - 0.08f, 0f, -0.7f), new Vector3(x + 0.08f, yTop, -0.1f), "Fachada", g, false);
+            if (x < 9.5f || x > 14.5f) Caja("Aleta_Vertical", new Vector3(x - 0.08f, 0f, Largo + 0.1f), new Vector3(x + 0.08f, yTop, Largo + 0.7f), "Fachada", g, false);
+        }
+        for (int p = 1; p <= Pisos; p++)
+        {
+            float y0 = Y(p) - 0.3f, y1 = Y(p) - 0.05f;
+            Caja("Losa_Brise", new Vector3(-0.7f, y0, -0.7f), new Vector3(-0.1f, y1, Largo + 0.7f), "Fachada", g, false);
+            Caja("Losa_Brise", new Vector3(Ancho + 0.1f, y0, -0.7f), new Vector3(Ancho + 0.7f, y1, Largo + 0.7f), "Fachada", g, false);
+            Caja("Losa_Brise", new Vector3(-0.7f, y0, -0.7f), new Vector3(Ancho + 0.7f, y1, -0.1f), "Fachada", g, false);
+            Caja("Losa_Brise", new Vector3(-0.7f, y0, Largo + 0.1f), new Vector3(Ancho + 0.7f, y1, Largo + 0.7f), "Fachada", g, false);
+        }
+        Caja("Pano_Rojo_Vertical", new Vector3(18.6f, Y(1) - 0.3f, -0.8f), new Vector3(21.4f, yTop, -0.15f), "PanoRojo", g, false);
+        Caja("Panel_Escudos", new Vector3(1.0f, Y(2) + 0.2f, -0.86f), new Vector3(9.0f, Y(3) + 0.6f, -0.72f), "ParedBlanca", g, false);
+        Escudo(g, "Escudo_FICCT", new Vector3(3.1f, Y(2) + 1.75f, -0.88f), "FICCT", 0f, 2.2f);
+        Escudo(g, "Escudo_UAGRM", new Vector3(6.9f, Y(2) + 1.75f, -0.88f), "UAGRM", 0f, 2.2f);
+        var lema = Texto3D("¡Transparente y Emprendedora!", new Vector3(5f, Y(2) + 0.45f, -0.9f), Quaternion.identity, 2f, mats["AzulMarino"].color, g);
+        lema.rectTransform.sizeDelta = new Vector2(7.6f, 0.45f);
+        lema.enableAutoSizing = true; lema.fontSizeMin = 0.3f; lema.fontSizeMax = 2f;
+        var mod = Texto3D("MÓDULO 236 - FICCT", new Vector3(12f, Y(2) - 0.17f, -3.15f), Quaternion.identity, 4f, Color.white, g);
+        mod.rectTransform.sizeDelta = new Vector2(10f, 0.34f);
+        mod.enableAutoSizing = true; mod.fontSizeMin = 0.5f; mod.fontSizeMax = 4f;
+        Caja("Letrero_Portico", new Vector3(6.9f, Y(2) - 0.35f, -3.13f), new Vector3(17.1f, Y(2), -3.11f), "AzulMarino", g, false);
+        var fac = Texto3D("FACULTAD DE INGENIERÍA EN CIENCIAS DE LA COMPUTACIÓN Y TELECOMUNICACIONES - UAGRM", new Vector3(12f, Y(3) + 2.7f, -0.75f), Quaternion.identity, 2f, mats["AzulMarino"].color, g);
+        fac.rectTransform.sizeDelta = new Vector2(16f, 0.4f);
+        fac.enableAutoSizing = true; fac.fontSizeMin = 0.3f; fac.fontSizeMax = 2f;
+    }
     static SenalSalida Senal(Transform g, Vector3 pos, Quaternion rot, string nombre)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -663,9 +1139,9 @@ public static class ConstruirEscenarioFICCT
         Transform d = Grupo("Detalles_Pasillo", g);
         foreach (var (xCara, huecos) in new[] { (10.115f, huecosOeste), (13.885f, huecosEste) })
         {
-            foreach (Vector2 s in Segmentos(0.1f, Largo - 0.1f, huecos, 0f))
+            foreach (Vector2 s in Segmentos(ZPasillo + 0.1f, Largo - 0.1f, huecos, 0f))
                 CajaCentro("Zocalo_Gris", new Vector3(xCara, y + 0.06f, (s.x + s.y) / 2f), new Vector3(0.03f, 0.12f, s.y - s.x), "Zocalo", d, false);
-            foreach (Vector2 s in Segmentos(0.4f, Largo - 0.4f, huecos, 0.45f))
+            foreach (Vector2 s in Segmentos(ZPasillo + 0.4f, Largo - 0.4f, huecos, 0.45f))
             {
                 float L = s.y - s.x;
                 if (L < 1f) continue;
@@ -680,50 +1156,12 @@ public static class ConstruirEscenarioFICCT
                 }
             }
         }
-        foreach (float zc in new[] { 0.3f, Largo - 0.3f })
+        foreach (float zc in new[] { ZPasillo + 0.3f, Largo - 0.3f })
             foreach (float xc in new[] { 10.3f, 13.7f })
                 Tubo("Tuberia_Incendio", new Vector3(xc, y, zc), new Vector3(xc, y + 3.02f, zc), 0.1f, "TuberiaRoja", d);
-        Tubo("Tuberia_Incendio_Cielo", new Vector3(13.7f, y + 2.95f, 0.3f), new Vector3(13.7f, y + 2.95f, Largo - 0.3f), 0.1f, "TuberiaRoja", d);
+        Tubo("Tuberia_Incendio_Cielo", new Vector3(13.7f, y + 2.95f, ZPasillo + 0.3f), new Vector3(13.7f, y + 2.95f, Largo - 0.3f), 0.1f, "TuberiaRoja", d);
     }
 
-    static void Fachada(Transform g, int p, float y)
-    {
-        Transform f = Grupo("Fachada", g);
-        foreach (bool oeste in new[] { true, false })
-        {
-            float xo = oeste ? -0.13f : Ancho + 0.13f;
-            var huecos = new List<Vector2>();
-            if (!oeste && p == 0) huecos.Add(new Vector2(48.6f, 53.4f));   // salida al patio
-            foreach (Vector2 seg in Segmentos(-0.1f, Largo + 0.1f, huecos, 0f))
-                CajaCentro("Antepecho_Gris", new Vector3(xo, y + 0.7f, (seg.x + seg.y) / 2f), new Vector3(0.06f, 1.9f, seg.y - seg.x), "Fachada", f, false);
-            CajaCentro("Viga_Gris", new Vector3(xo, y + 2.85f, Largo / 2f), new Vector3(0.06f, 0.4f, Largo + 0.2f), "Fachada", f, false);
-            for (float z = 0.3f; z + 2.1f < Largo; z += 2.2f)
-            {
-                if (huecos.Any(h => z + 2.1f > h.x && z < h.y)) continue;
-                float zc = z + 1.05f;
-                if (oeste && z + 2.1f <= 11f)
-                {
-                    // Celosía de aluminio (ventana de baño).
-                    CajaCentro("Fondo_Celosia", new Vector3(xo, y + 2.15f, zc), new Vector3(0.03f, 1f, 2.1f), "Vidrio", f, false);
-                    for (int k = 0; k < 6; k++)
-                    {
-                        var lama = CajaCentro("Lama_Celosia", new Vector3(xo - 0.04f, y + 1.72f + k * 0.17f, zc), new Vector3(0.12f, 0.025f, 2.05f), "Aluminio", f, false);
-                        lama.transform.rotation = Quaternion.Euler(0f, 0f, -30f);
-                    }
-                }
-                else CajaCentro("Franja_Ventana", new Vector3(xo, y + 2.15f, zc), new Vector3(0.04f, 1f, 2.1f), "Vidrio", f, false);
-                CajaCentro("Montante_Aluminio", new Vector3(xo + (oeste ? -0.02f : 0.02f), y + 2.15f, z - 0.05f), new Vector3(0.05f, 1.05f, 0.08f), "Aluminio", f, false);
-            }
-        }
-        foreach (float zo in new[] { -0.13f, Largo + 0.13f })
-            CajaCentro("Viga_Gris", new Vector3(Ancho / 2f, y + 2.85f, zo), new Vector3(Ancho + 0.3f, 0.4f, 0.06f), "Fachada", f, false);
-        if (p == 0)
-        {
-            var t = Texto3D("FICCT - FACULTAD DE INGENIERÍA EN CIENCIAS DE LA COMPUTACIÓN Y TELECOMUNICACIONES", new Vector3(12f, y + 2.85f, Largo + 0.17f), Quaternion.Euler(0f, 180f, 0f), 2.4f, new Color(0.05f, 0.2f, 0.6f), f);
-            t.rectTransform.sizeDelta = new Vector2(22f, 0.4f);
-            t.enableAutoSizing = true; t.fontSizeMin = 0.5f; t.fontSizeMax = 2.4f;
-        }
-    }
 
     static void Mobiliario(Transform g, Ambiente236 a, float y)
     {
@@ -733,77 +1171,73 @@ public static class ConstruirEscenarioFICCT
         float zc = (a.z0 + a.z1) / 2f;
         if (a.tipo == "aula" || a.tipo == "lab")
         {
-            CajaCentro("Pizarra_Blanca", new Vector3(xPizarra, y + 1.4f, zc), new Vector3(0.05f, 1.1f, 4f), "PizarraBlanca", g, false);
-            VentanasInteriores(g, a, y, zc - 2.2f, zc + 2.2f, true);
+            CajaCentro("Pizarra_Blanca", new Vector3(xPizarra, y + 1.6f, zc), new Vector3(0.05f, 1.1f, 4f), "PizarraBlanca", g, false);
             CajaCentro("Aire_Split", new Vector3(a.oeste ? 9.75f : 14.25f, y + 2.6f, zc), new Vector3(0.22f, 0.3f, 1.0f), "AireAC", g, false);
         }
-        else if (a.tipo == "oficina" || a.tipo == "auditorio") VentanasInteriores(g, a, y, -10f, -9f, a.tipo == "auditorio");
         switch (a.tipo)
         {
             case "aula":
+            {
+                // Piso 1 y 2: mobiliario azul y blanco. Piso 3: sillas y mesas individuales café.
+                bool cafe = a.piso == 3;
                 for (float x = x0 + 1.2f; x < x1 - 0.5f; x += 1.6f)
                     for (float z = z0; z < z1; z += 1.5f)
                     {
-                        CajaCentro("Pupitre", new Vector3(x, y + 0.72f, z), new Vector3(0.6f, 0.04f, 0.5f), "Metal", g);
-                        CajaCentro("Asiento", new Vector3(x + (a.oeste ? 0.45f : -0.45f), y + 0.42f, z), new Vector3(0.4f, 0.42f, 0.4f), "AsientoAzul", g);
+                        CajaCentro(cafe ? "Mesa_Individual_Cafe" : "Pupitre_Blanco", new Vector3(x, y + 0.72f, z), new Vector3(0.6f, 0.04f, 0.5f), cafe ? "MaderaCafe" : "MesaBlanca", g);
+                        CajaCentro(cafe ? "Silla_Cafe" : "Asiento_Azul", new Vector3(x + (a.oeste ? 0.45f : -0.45f), y + 0.42f, z), new Vector3(0.4f, 0.42f, 0.4f), cafe ? "MaderaCafe" : "AsientoAzul", g);
                     }
                 break;
+            }
             case "lab":
             {
-                float sg = a.oeste ? 1f : -1f;   // los alumnos miran a la pizarra (muro exterior)
+                // Laboratorio de cómputo con iMac: pie plateado, pantalla fina, teclado/mouse blancos,
+                // mesas claras con patas grises, paredes blancas y escudo FICCT.
+                float sg = a.oeste ? 1f : -1f;
                 CajaCentro("Rack_Red", new Vector3(a.oeste ? 0.5f : Ancho - 0.5f, y + 1.0f, a.z0 + 0.7f), new Vector3(0.6f, 2.0f, 0.8f), "Rack", g);
-                for (int k = 0; k < 4; k++)
-                    CajaCentro("Switch_Rack", new Vector3(a.oeste ? 0.81f : Ancho - 0.81f, y + 1.2f + k * 0.15f, a.z0 + 0.7f), new Vector3(0.02f, 0.05f, 0.6f), k % 2 == 0 ? "Linea" : "AsientoAzul", g, false);
+                Escudo(g, "Escudo_FICCT_Lab", new Vector3(a.oeste ? 5f : 19f, y + 2.1f, a.z0 + 0.13f), "FICCT", 180f, 0.8f);
                 for (float x = x0 + 1.5f; x < x1 - 0.5f; x += 2.4f)
                     for (float z = a.z0 + 4f; z < a.z1 - 4f; z += 4f)
                     {
-                        CajaCentro("Mesa_Computo", new Vector3(x, y + 0.75f, z), new Vector3(0.8f, 0.05f, 3f), "Metal", g);
+                        CajaCentro("Mesa_Clara", new Vector3(x, y + 0.75f, z), new Vector3(0.8f, 0.05f, 3f), "MesaClara", g);
+                        foreach (float dzp in new[] { -1.4f, 1.4f }) CajaCentro("Pata_Gris", new Vector3(x, y + 0.36f, z + dzp), new Vector3(0.7f, 0.72f, 0.05f), "Metal", g, false);
                         for (float dz = -1f; dz <= 1f; dz += 1f)
                         {
-                            CajaCentro("Monitor", new Vector3(x - sg * 0.2f, y + 1.0f, z + dz), new Vector3(0.05f, 0.35f, 0.5f), "Monitor", g, false);
-                            CajaCentro("Teclado", new Vector3(x + sg * 0.15f, y + 0.785f, z + dz), new Vector3(0.15f, 0.02f, 0.4f), "Monitor", g, false);
-                            CajaCentro("Torre_PC", new Vector3(x - sg * 0.1f, y + 0.22f, z + dz + 0.32f), new Vector3(0.45f, 0.44f, 0.2f), "TorrePC", g, false);
+                            CajaCentro("iMac_Pantalla", new Vector3(x - sg * 0.2f, y + 1.12f, z + dz), new Vector3(0.012f, 0.34f, 0.56f), "PantallaMac", g, false);
+                            CajaCentro("iMac_Carcasa", new Vector3(x - sg * 0.215f, y + 1.1f, z + dz), new Vector3(0.02f, 0.42f, 0.6f), "Plata", g, false);
+                            CajaCentro("iMac_Pie", new Vector3(x - sg * 0.26f, y + 0.86f, z + dz), new Vector3(0.03f, 0.18f, 0.14f), "Plata", g, false);
+                            CajaCentro("iMac_Base", new Vector3(x - sg * 0.22f, y + 0.78f, z + dz), new Vector3(0.18f, 0.01f, 0.16f), "Plata", g, false);
+                            CajaCentro("Teclado_Blanco", new Vector3(x + sg * 0.12f, y + 0.785f, z + dz), new Vector3(0.13f, 0.015f, 0.38f), "TecladoBlanco", g, false);
+                            CajaCentro("Mouse_Blanco", new Vector3(x + sg * 0.12f, y + 0.785f, z + dz + 0.28f), new Vector3(0.1f, 0.02f, 0.06f), "TecladoBlanco", g, false);
                             CajaCentro("Silla_Asiento", new Vector3(x + sg * 0.7f, y + 0.45f, z + dz), new Vector3(0.45f, 0.08f, 0.45f), "Silla", g, false);
                             CajaCentro("Silla_Respaldo", new Vector3(x + sg * 0.92f, y + 0.75f, z + dz), new Vector3(0.05f, 0.55f, 0.45f), "Silla", g, false);
                         }
                     }
                 break;
             }
-            case "auditorio":
-                CajaCentro("Escenario", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.2f, zc), new Vector3(2.6f, 0.4f, 12f), "Madera", g);
-                for (float x = 4.5f; x < 8.6f; x += 1.2f)
-                    for (float z = a.z0 + 2f; z < a.z1 - 3.5f; z += 0.9f)
-                        CajaCentro("Butaca", new Vector3(x, y + 0.45f, z), new Vector3(0.5f, 0.9f, 0.5f), "AsientoAzul", g);
-                break;
             case "oficina":
-                CajaCentro("Escritorio", new Vector3((x0 + x1) / 2f, y + 0.75f, zc), new Vector3(1.6f, 0.05f, 2.8f), "Madera", g);
+                CajaCentro("Escritorio", new Vector3((x0 + x1) / 2f, y + 0.75f, zc), new Vector3(1.6f, 0.05f, 2.8f), "MesaClara", g);
                 CajaCentro("Estante", new Vector3(a.oeste ? 0.4f : 23.6f, y + 1f, a.z0 + 2f), new Vector3(0.5f, 2f, 2.5f), "Madera", g);
+                for (int k = 0; k < 3; k++)
+                    CajaCentro("Monitor_Sistemas", new Vector3((x0 + x1) / 2f, y + 1.0f, zc - 1f + k), new Vector3(0.05f, 0.35f, 0.5f), "Monitor", g, false);
+                break;
+            case "cajas":
+                Caja("Meson_Cajas", new Vector3(14.3f, y, ZPasillo + 0.2f), new Vector3(23.8f, y + 1.0f, ZPasillo + 0.9f), "Madera", g);
+                foreach (float x in new[] { 17f, 21f })
+                {
+                    CajaCentro("Monitor_Caja", new Vector3(x, y + 1.2f, ZPasillo + 0.6f), new Vector3(0.5f, 0.35f, 0.05f), "Monitor", g, false);
+                    CajaCentro("Silla_Cajero", new Vector3(x, y + 0.5f, ZPasillo + 1.6f), new Vector3(0.5f, 0.08f, 0.5f), "Silla", g, false);
+                }
                 break;
             case "banos":
                 Banos(g, a, y);
                 break;
             case "vestibulo":
-                CajaCentro("Banca", new Vector3(a.oeste ? 1.5f : 22.5f, y + 0.25f, zc), new Vector3(0.6f, 0.5f, 3f), "Madera", g);
-                if (a.oeste) Texto3D("FICCT - UAGRM  Módulo 236", new Vector3(0.15f, y + 2.2f, zc), Quaternion.Euler(0f, -90f, 0f), 3f, new Color(0.1f, 0.2f, 0.6f), g);
+            {
+                var t = Texto3D("SALIDA DE EMERGENCIA - CANCHA", new Vector3(23.85f, y + 2.0f, zc), Quaternion.Euler(0f, 90f, 0f), 1.5f, new Color(0.05f, 0.5f, 0.15f), g);
+                t.rectTransform.sizeDelta = new Vector2(3.6f, 0.4f);
+                t.enableAutoSizing = true; t.fontSizeMin = 0.2f; t.fontSizeMax = 1.5f;
                 break;
-        }
-    }
-
-    // Ventanas altas en el muro exterior (marco de aluminio) con cortinas azul oscuro.
-    static void VentanasInteriores(Transform g, Ambiente236 a, float y, float sinVentana0, float sinVentana1, bool cortinas)
-    {
-        float xi = a.oeste ? 0.115f : Ancho - 0.115f;
-        float xcor = a.oeste ? 0.17f : Ancho - 0.17f;
-        foreach (Vector2 t in Segmentos(a.z0 + 0.4f, a.z1 - 0.4f, new[] { new Vector2(sinVentana0, sinVentana1) }, 0.1f))
-        {
-            float L = t.y - t.x, m = (t.x + t.y) / 2f;
-            if (L < 0.8f) continue;
-            CajaCentro("Ventana_Interior", new Vector3(xi, y + 2.15f, m), new Vector3(0.02f, 1.0f, L), "Vidrio", g, false);
-            CajaCentro("Marco_Aluminio", new Vector3(xi, y + 1.63f, m), new Vector3(0.03f, 0.05f, L), "Aluminio", g, false);
-            CajaCentro("Marco_Aluminio", new Vector3(xi, y + 2.67f, m), new Vector3(0.03f, 0.05f, L), "Aluminio", g, false);
-            if (!cortinas) continue;
-            CajaCentro("Cortina_Azul", new Vector3(xcor, y + 2.1f, t.x + L * 0.175f), new Vector3(0.03f, 1.2f, L * 0.35f), "Cortina", g, false);
-            CajaCentro("Cortina_Azul", new Vector3(xcor, y + 2.1f, t.y - L * 0.175f), new Vector3(0.03f, 1.2f, L * 0.35f), "Cortina", g, false);
+            }
         }
     }
 
@@ -813,7 +1247,7 @@ public static class ConstruirEscenarioFICCT
     {
         float X(float u) => a.oeste ? u : Ancho - u;   // u = distancia desde el muro exterior
         Transform b = Grupo("Detalle_" + a.nombre, g);
-        float z0 = a.z0, z1 = a.z1, zp = a.z1 - 2f;
+        float z0 = a.z0, z1 = a.z1, zp = a.z1 - 3f;
         Caja("Piso_Ceramica_Oscura", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(9.9f), y + 0.01f, z1 - 0.1f), "PisoBano", b, false);
         Caja("Azulejo", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(0.13f), y + 2.4f, z1 - 0.1f), "AzulejoBlanco", b, false);
         Caja("Azulejo", new Vector3(X(0.1f), y, z0 + 0.1f), new Vector3(X(9.9f), y + 2.4f, z0 + 0.13f), "AzulejoBlanco", b, false);
@@ -848,36 +1282,27 @@ public static class ConstruirEscenarioFICCT
         }
     }
 
-    // Escaleras de rampa en dos carriles (A junto al pasillo, B junto a la fachada) con muro central.
-    static void Escalera(bool sur)
+    // Escalera de rampas en dos carriles (A junto a la fachada oeste, B junto al hall) con muro central
+    // y amplias ventanas en la fachada. Pisos pares/PB: descanso en Z 12-14; impares: Z 22-24.
+    static void Escalera()
     {
-        Transform g = Grupo(sur ? "Escalera_Sur" : "Escalera_Norte");
-        float Zr(float z) => sur ? z : Largo - z;   // espejo para la escalera norte
-        float xA0 = 14f, xA1 = 18.5f, xB0 = 19.5f, xB1 = 24f;
-        for (int k = 0; k < 3; k++)
+        Transform g = Grupo("Escalera_Principal");
+        float xA0 = 0.1f, xA1 = 4.5f, xB0 = 5.5f, xB1 = 9.9f;
+        for (int k = 0; k < Pisos - 1; k++)
         {
             bool carrilA = k % 2 == 0;
             float xa = carrilA ? xA0 : xB0, xb = carrilA ? xA1 : xB1;
-            float zIni = carrilA ? Zr(2f) : Zr(8f), zFin = carrilA ? Zr(8f) : Zr(2f);
+            float zIni = carrilA ? 14f : 22f, zFin = carrilA ? 22f : 14f;
             Vector3 abajo = new Vector3((xa + xb) / 2f, Y(k), zIni);
             Vector3 arriba = new Vector3((xa + xb) / 2f, Y(k + 1), zFin);
             Vector3 dir = arriba - abajo;
-            Quaternion rot = Quaternion.LookRotation(dir.normalized);
-            var rampa = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            rampa.name = "Rampa_" + NombrePiso[k] + "_a_" + NombrePiso[k + 1];
-            rampa.transform.SetParent(g, false);
-            rampa.transform.rotation = rot;
-            rampa.transform.position = (abajo + arriba) / 2f - rot * Vector3.up * 0.1f;
-            rampa.transform.localScale = new Vector3(xb - xa, 0.2f, dir.magnitude + 0.2f);
-            rampa.GetComponent<Renderer>().sharedMaterial = mats["Terrazo"];   // terrazo gris moteado
-            // Peldaños visuales sobre la rampa.
-            int peldanos = 18;
+            var rampa = Rampa("Rampa_" + NombrePiso[k] + "_a_" + NombrePiso[k + 1], abajo, arriba, xb - xa, "Terrazo", g);
+            int peldanos = 22;
             for (int i = 0; i < peldanos; i++)
             {
                 Vector3 pos = Vector3.Lerp(abajo, arriba, (i + 0.5f) / peldanos);
                 CajaCentro("Peldano_Terrazo", pos + Vector3.up * 0.012f, new Vector3(xb - xa, 0.025f, 0.06f), "Nariz", g, false);
             }
-            // NavMeshLink a lo largo de la rampa (refuerzo para los NavMeshAgent).
             var linkGO = new GameObject("NavMeshLink_" + rampa.name);
             linkGO.transform.SetParent(g, false);
             var link = linkGO.AddComponent<NavMeshLink>();
@@ -885,7 +1310,6 @@ public static class ConstruirEscenarioFICCT
             link.endPoint = arriba + dir.normalized * 0.3f;
             link.width = 1.5f;
             link.bidirectional = true;
-            // Pasamanos metálicos a ambos lados del tramo, con soportes.
             foreach (float xr in new[] { carrilA ? xA1 - 0.08f : xB0 + 0.08f, carrilA ? xA0 + 0.08f : xB1 - 0.08f })
             {
                 Vector3 p0 = new Vector3(xr, abajo.y + 0.95f, abajo.z), p1 = new Vector3(xr, arriba.y + 0.95f, arriba.z);
@@ -896,23 +1320,17 @@ public static class ConstruirEscenarioFICCT
                     Tubo("Soporte_Pasamanos", q + Vector3.down * 0.95f, q, 0.03f, "Metal", g);
                 }
             }
+            Caja("Muro_Central", new Vector3(xA1, Y(k), 14f), new Vector3(xB0, Y(k + 1), 22f), "ParedBlanca", g);
         }
-        for (int k = 0; k < 4; k++)
-        {
-            // Muro central entre carriles (piso completo) para que nadie caiga entre rampas.
-            float z0 = Mathf.Min(Zr(2f), Zr(8f)), z1 = Mathf.Max(Zr(2f), Zr(8f));
-            if (k < 3) Caja("Muro_Central", new Vector3(xA1, Y(k), z0), new Vector3(xB0, Y(k) + AlturaPiso, z1), "ParedBlanca", g);
-        }
-        // Barandal del último descanso (carril B no sigue subiendo).
-        float zb = Zr(8f);
-        Caja("Barandal_Descanso", new Vector3(xB0, Y(3), zb - 0.05f), new Vector3(xB1, Y(3) + 1.1f, zb + 0.05f), "Barandal", g);
+        Caja("Muro_Central_Remate", new Vector3(xA1, Y(Pisos - 1), 14f), new Vector3(xB0, Y(Pisos - 1) + 1.1f, 22f), "ParedBlanca", g);
+        Caja("Barandal_Descanso", new Vector3(xA0, Y(Pisos - 1), 13.95f), new Vector3(xA1, Y(Pisos - 1) + 1.1f, 14.05f), "Barandal", g);
     }
 
     // Azotea plana de concreto con parapeto perimetral (bloque rectangular, sin techo de teja).
     static void Techo()
     {
         Transform g = Grupo("Azotea_Plana");
-        float y = Y(4);
+        float y = Y(Pisos);
         const float v = 0.3f, e = 0.25f, alto = 1.1f;
         Caja("Losa_Azotea", new Vector3(-v, y, -v), new Vector3(Ancho + v, y + 0.2f, Largo + v), "LosaAzotea", g, false);
         float y0 = y + 0.2f, y1 = y0 + alto;
@@ -924,9 +1342,7 @@ public static class ConstruirEscenarioFICCT
         Caja("Remate_Parapeto", new Vector3(-v - 0.05f, y1, Largo + v - e - 0.05f), new Vector3(Ancho + v + 0.05f, y1 + 0.06f, Largo + v + 0.05f), "Aluminio", g, false);
         Caja("Remate_Parapeto", new Vector3(-v - 0.05f, y1, -v), new Vector3(-v + e + 0.05f, y1 + 0.06f, Largo + v), "Aluminio", g, false);
         Caja("Remate_Parapeto", new Vector3(Ancho + v - e - 0.05f, y1, -v), new Vector3(Ancho + v + 0.05f, y1 + 0.06f, Largo + v), "Aluminio", g, false);
-        // Casetas de escalera, tanque de agua y condensadores de aire acondicionado.
-        Caja("Caseta_Escalera_Sur", new Vector3(14f, y0, 0f), new Vector3(Ancho, y0 + 2.4f, 10f), "Fachada", g, false);
-        Caja("Caseta_Escalera_Norte", new Vector3(14f, y0, 56f), new Vector3(Ancho, y0 + 2.4f, Largo), "Fachada", g, false);
+        // Tanque de agua y condensadores de aire acondicionado.
         CajaCentro("Tanque_Agua", new Vector3(19f, y0 + 3.4f, 61f), new Vector3(2.2f, 2f, 2.2f), "Linea", g, false);
         for (int i = 0; i < 6; i++)
             CajaCentro("Condensador_AC", new Vector3(3f, y0 + 0.4f, 14f + i * 7f), new Vector3(0.9f, 0.8f, 0.9f), "Metal", g, false);
@@ -981,7 +1397,7 @@ public static class ConstruirEscenarioFICCT
 
         var lim = j.AddComponent<LimiteEscenario>();
         Set(lim, "controlador", ctrl);
-        Set(lim, "limites", new Bounds(new Vector3(30f, 10f, 35f), new Vector3(120f, 40f, 130f)));
+        Set(lim, "limites", new Bounds(new Vector3(15f, 12f, 30f), new Vector3(150f, 40f, 130f)));
 
         // Llamas en la vista y sonido de quemadura.
         var llamas = new GameObject("LlamasEnVista").AddComponent<ParticleSystem>();
@@ -1060,42 +1476,42 @@ public static class ConstruirEscenarioFICCT
     }
 
     static PropagadorIncendio propagador;
-    static ZonaHumo humoPasilloP2, humoPasilloP3;
+    static ZonaHumo humoPasilloP2, humoPasilloP3, humoPasilloP4;
 
     static void CrearIncendio()
     {
         var g = new GameObject("Incendio").transform;
-        // Foco inicial: Laboratorio de Cómputo 1 (Piso 3, último piso) con dos fuegos grandes.
-        Vector3 lab3 = CentroAmbiente(3, "Cómputo 1");
-        var grande1 = NuevoFuego("Fuego_LabComputo1_A", lab3 + new Vector3(1.5f, 0f, -6f), false, 1.6f);
-        var grande2 = NuevoFuego("Fuego_LabComputo1_B", lab3 + new Vector3(1.5f, 0f, 5f), false, 1.6f);
+        // Foco inicial: Laboratorio de Cómputo 1 (Piso 4, laboratorios iMac) con dos fuegos grandes.
+        Vector3 lab4 = CentroAmbiente(4, "Cómputo 1");
+        var grande1 = NuevoFuego("Fuego_LabComputo1_A", lab4 + new Vector3(1.5f, 0f, -5f), false, 1.6f);
+        var grande2 = NuevoFuego("Fuego_LabComputo1_B", lab4 + new Vector3(1.5f, 0f, 4f), false, 1.6f);
         var basurero = NuevoFuego("Fuego_Basurero_P1", new Vector3(11f, Y(1), 30f), true, 0.7f);
-        var pasilloP2 = NuevoFuego("Fuego_Pasillo_P2", new Vector3(11f, Y(2), 20f), true, 0.8f);
-        var aulaP3 = NuevoFuego("Fuego_Aula_236-23_P2", CentroAmbiente(2, "236-23") + new Vector3(2f, 0f, 0f), true, 0.8f);
-        var labRedes = NuevoFuego("Fuego_LabRedes_P3", CentroAmbiente(3, "Redes") + new Vector3(2f, 0f, -4f), false, 1.4f);
+        var pasilloP2 = NuevoFuego("Fuego_Pasillo_P2", new Vector3(11f, Y(2), 40f), true, 0.8f);
+        var aulaP3 = NuevoFuego("Fuego_Aula_236-33_P3", CentroAmbiente(3, "236-33") + new Vector3(2f, 0f, 0f), true, 0.8f);
+        var labRedes = NuevoFuego("Fuego_LabRedes_P4", CentroAmbiente(4, "Redes") + new Vector3(2f, 0f, -4f), false, 1.4f);
         foreach (var f in new[] { grande1, grande2, basurero, pasilloP2, aulaP3, labRedes }) f.transform.SetParent(g, true);
 
-        Bounds b3 = LimitesAmbiente(3, "Cómputo 1");
-        var humoLab3 = NuevoHumo("Humo_LabComputo1_P3", b3.min, b3.max, 10f);
-        humoPasilloP3 = NuevoHumo("Humo_Pasillo_P3", new Vector3(10f, Y(3), 8f), new Vector3(14f, Y(3) + 3f, 40f), 7f);
-        Bounds b2 = LimitesAmbiente(3, "Redes");
-        var humoLabRedes = NuevoHumo("Humo_LabRedes_P3", b2.min, b2.max, 9f);
-        humoPasilloP2 = NuevoHumo("Humo_Pasillo_P2", new Vector3(10f, Y(2), 6f), new Vector3(14f, Y(2) + 3f, 38f), 6f);
-        var humoEscSur = NuevoHumo("Humo_EscaleraSur", new Vector3(14f, Y(1), 0f), new Vector3(24f, Y(3) + 3f, 10f), 5f);
-        var humoPasilloP1 = NuevoHumo("Humo_Pasillo_P1", new Vector3(10f, Y(1), 4f), new Vector3(14f, Y(1) + 3f, 26f), 4f);
-        foreach (var h in new[] { humoLab3, humoPasilloP3, humoLabRedes, humoPasilloP2, humoEscSur, humoPasilloP1 }) h.transform.SetParent(g, true);
+        Bounds b4 = LimitesAmbiente(4, "Cómputo 1");
+        var humoLab4 = NuevoHumo("Humo_LabComputo1_P4", b4.min, b4.max, 10f);
+        humoPasilloP4 = NuevoHumo("Humo_Pasillo_P4", new Vector3(10f, Y(4), 24f), new Vector3(14f, Y(4) + 3f, 50f), 7f);
+        Bounds br = LimitesAmbiente(4, "Redes");
+        var humoLabRedes = NuevoHumo("Humo_LabRedes_P4", br.min, br.max, 9f);
+        humoPasilloP3 = NuevoHumo("Humo_Pasillo_P3", new Vector3(10f, Y(3), 24f), new Vector3(14f, Y(3) + 3f, 48f), 6f);
+        var humoEsc = NuevoHumo("Humo_Gradas", new Vector3(0f, Y(2), 12f), new Vector3(10f, Y(4) + 3f, 24f), 5f);
+        humoPasilloP2 = NuevoHumo("Humo_Pasillo_P2", new Vector3(10f, Y(2), 30f), new Vector3(14f, Y(2) + 3f, 50f), 4f);
+        foreach (var h in new[] { humoLab4, humoPasilloP4, humoLabRedes, humoPasilloP3, humoEsc, humoPasilloP2 }) h.transform.SetParent(g, true);
 
         propagador = g.gameObject.AddComponent<PropagadorIncendio>();
         SetArray(propagador, "fuegosIniciales", new[] { grande1, basurero });
-        SetArray(propagador, "humosIniciales", new[] { humoLab3 });
+        SetArray(propagador, "humosIniciales", new[] { humoLab4 });
         var so = new SerializedObject(propagador);
         var etapas = so.FindProperty("etapas");
         var datos = new (string nombre, float t, Fuego[] f, ZonaHumo[] h)[]
         {
-            ("Lab. de Cómputo 1 completo y pasillo del Piso 3", 20f, new[] { grande2 }, new[] { humoPasilloP3 }),
-            ("Lab. de Redes (Piso 3) y pasillo del Piso 2", 40f, new[] { labRedes, pasilloP2 }, new[] { humoLabRedes }),
-            ("Humo en el pasillo del Piso 2 y escalera sur", 60f, new Fuego[0], new[] { humoPasilloP2, humoEscSur }),
-            ("Aula 236-23 (Piso 2) y pasillo del Piso 1", 85f, new[] { aulaP3 }, new[] { humoPasilloP1 }),
+            ("Lab. de Cómputo 1 completo y pasillo del Piso 4", 20f, new[] { grande2 }, new[] { humoPasilloP4 }),
+            ("Lab. de Redes (Piso 4) y pasillo del Piso 2", 40f, new[] { labRedes, pasilloP2 }, new[] { humoLabRedes }),
+            ("Humo en las gradas y en el pasillo del Piso 3", 60f, new Fuego[0], new[] { humoPasilloP3, humoEsc }),
+            ("Aula 236-33 (Piso 3) y pasillo del Piso 2", 85f, new[] { aulaP3 }, new[] { humoPasilloP2 }),
         };
         etapas.arraySize = datos.Length;
         for (int i = 0; i < datos.Length; i++)
@@ -1111,31 +1527,33 @@ public static class ConstruirEscenarioFICCT
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static BloqueoRuta CrearBloqueo(Transform salidaSur)
+    static BloqueoRuta CrearBloqueo(Transform salidaBloqueada)
     {
-        var go = new GameObject("BloqueoRuta_SalidaSur");
-        go.transform.position = new Vector3(16.5f, Y(0), 1.6f);
+        // Escombros y fuego bloquean la salida trasera (fondo del pasillo de PB); quedan libres
+        // la entrada principal (puentecito) y la salida de emergencia lateral hacia la cancha.
+        var go = new GameObject("BloqueoRuta_SalidaTrasera");
+        go.transform.position = new Vector3(12f, Y(0), 65.2f);
         var obst = go.AddComponent<NavMeshObstacle>();
         obst.shape = NavMeshObstacleShape.Box;
         obst.center = new Vector3(0f, 1.5f, 0f);
-        obst.size = new Vector3(5f, 3f, 3.6f);
+        obst.size = new Vector3(3.8f, 3f, 1.4f);
         obst.carving = true;
         obst.carveOnlyStationary = false;
         var escombros = new GameObject("Escombros");
         escombros.transform.SetParent(go.transform, false);
         for (int i = 0; i < 7; i++)
         {
-            var e = CajaCentro("Escombro", go.transform.position + new Vector3(Random.Range(-2f, 2f), 0.5f + i * 0.15f, Random.Range(-1.4f, 1.4f)), new Vector3(Random.Range(0.8f, 2f), Random.Range(0.4f, 1.2f), Random.Range(0.6f, 1.6f)), "Escombros", escombros.transform);
+            var e = CajaCentro("Escombro", go.transform.position + new Vector3(Random.Range(-1.5f, 1.5f), 0.4f + i * 0.12f, Random.Range(-0.4f, 0.4f)), new Vector3(Random.Range(0.6f, 1.4f), Random.Range(0.3f, 0.9f), Random.Range(0.4f, 0.8f)), "Escombros", escombros.transform);
             e.transform.rotation = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 180f), Random.Range(-25f, 25f));
         }
-        Caja("Muro_Escombros", new Vector3(14.2f, Y(0), 0.2f), new Vector3(19f, Y(0) + 2.5f, 3.2f), "Escombros", escombros.transform).GetComponent<Renderer>().enabled = false;
-        var fuego = NuevoFuego("Fuego_Bloqueo", go.transform.position + new Vector3(0f, 0f, 1.5f), false, 1.3f);
+        Caja("Muro_Escombros", new Vector3(10.1f, Y(0), 64.6f), new Vector3(13.9f, Y(0) + 2.5f, 65.9f), "Escombros", escombros.transform).GetComponent<Renderer>().enabled = false;
+        var fuego = NuevoFuego("Fuego_Bloqueo", go.transform.position + new Vector3(0f, 0f, -0.2f), false, 1.1f);
         fuego.transform.SetParent(go.transform, true);
         var b = go.AddComponent<BloqueoRuta>();
         SetArray(b, "objetosBloqueo", new[] { escombros });
         Set(b, "obstaculo", obst);
         SetArray(b, "fuegosBloqueo", new[] { fuego });
-        Set(b, "salidaBloqueada", salidaSur);
+        Set(b, "salidaBloqueada", salidaBloqueada);
         Set(b, "segundosTrasEmergencia", 35f);
         bloqueoActual = b;
         return b;
@@ -1146,25 +1564,25 @@ public static class ConstruirEscenarioFICCT
     static void CrearMisiones(GameObject jugador)
     {
         var g = new GameObject("Misiones").transform;
-        // Pulsador de alarma: Piso 1 junto a la escalera norte.
-        var pulsador = CajaCentro("PulsadorAlarma_P1", new Vector3(10.15f, Y(1) + 1.3f, 58f), new Vector3(0.12f, 0.3f, 0.25f), "Rojo", g);
-        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 58f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
+        // Pulsador de alarma: Piso 1, al inicio del pasillo de aulas (junto al hall de gradas).
+        var pulsador = CajaCentro("PulsadorAlarma_P1", new Vector3(10.15f, Y(1) + 1.3f, 26f), new Vector3(0.12f, 0.3f, 0.25f), "Rojo", g);
+        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 26f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
         var p = pulsador.AddComponent<PulsadorAlarma>();
         Set(p, "boton", pulsador.GetComponent<Renderer>());
 
-        // Puerta cortahumo en el acceso norte del Laboratorio de Cómputo 1 (Piso 3): cerrada evita que
-        // el humo del laboratorio invada el pasillo del Piso 3. Abre hacia el laboratorio y no forma
-        // parte del NavMesh, y el laboratorio tiene otra puerta, así que no bloquea la evacuación.
-        var bisagra = new GameObject("PuertaCortahumo_LabComputo1_P3");
+        // Puerta cortahumo en el acceso del Laboratorio de Cómputo 1 (Piso 4): cerrada evita que el humo
+        // del laboratorio invada el pasillo. Abre hacia el laboratorio, no forma parte del NavMesh y el
+        // laboratorio tiene otra puerta, así que no bloquea la evacuación.
+        var bisagra = new GameObject("PuertaCortahumo_LabComputo1_P4");
         bisagra.transform.SetParent(g, false);
-        float zPuerta = 33f - 2f;
-        bisagra.transform.position = new Vector3(10f, Y(3), zPuerta - AnchoPuerta / 2f);
+        float zPuerta = 41f - 2f;
+        bisagra.transform.position = new Vector3(10f, Y(4), zPuerta - AnchoPuerta / 2f);
         var hoja = CajaCentro("Hoja_Cortafuego", Vector3.zero, new Vector3(0.08f, 2.2f, AnchoPuerta), "Rojo", bisagra.transform);
         hoja.transform.localPosition = new Vector3(0f, 1.1f, AnchoPuerta / 2f);
         var pc = bisagra.AddComponent<PuertaCortahumo>();
         Set(pc, "hoja", bisagra.transform);
         Set(pc, "anguloAbierta", -95f);
-        SetArray(pc, "zonasContenidas", new[] { humoPasilloP3 });
+        SetArray(pc, "zonasContenidas", new[] { humoPasilloP4 });
 
         // Verificador de aula: Piso 1, Aula 236-12.
         Bounds aula = LimitesAmbiente(1, "236-12");
@@ -1182,7 +1600,7 @@ public static class ConstruirEscenarioFICCT
         // Extintor en el pasillo del Piso 1, cerca del inicio.
         var ext = new GameObject("Extintor");
         ext.transform.SetParent(g, false);
-        ext.transform.position = new Vector3(13.6f, Y(1) + 0.6f, 45f);
+        ext.transform.position = new Vector3(13.6f, Y(1) + 0.6f, 41f);
         var cuerpo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         cuerpo.name = "Cilindro"; cuerpo.transform.SetParent(ext.transform, false);
         cuerpo.transform.localScale = new Vector3(0.18f, 0.3f, 0.18f);
@@ -1196,7 +1614,7 @@ public static class ConstruirEscenarioFICCT
         var e = ext.AddComponent<Extintor>();
         Set(e, "chorro", chorro);
         Set(e, "accionUsar", Accion("Attack"));
-        Texto3D("EXTINTOR", new Vector3(13.85f, Y(1) + 1.6f, 45f), Quaternion.Euler(0f, 90f, 0f), 1.5f, Color.red, g);
+        Texto3D("EXTINTOR", new Vector3(13.85f, Y(1) + 1.6f, 41f), Quaternion.Euler(0f, 90f, 0f), 1.5f, Color.red, g);
     }
 
     // ------------------------------------------------------------------ personas
@@ -1240,24 +1658,26 @@ public static class ConstruirEscenarioFICCT
         var g = new GameObject("Personas").transform;
         var rnd = new System.Random(236);
         int n = 0;
-        for (int piso = 0; piso < 4; piso++)
+        for (int piso = 0; piso < Pisos; piso++)
         {
             var amb = Distribucion(piso).Where(a => a.tipo != "banos").ToList();
             var puntos = new List<Transform>();
             var pg = new GameObject("Patrulla_" + NombrePiso[piso]).transform;
             pg.SetParent(g, false);
             foreach (var a in amb) puntos.Add(Punto("P_" + a.nombre, new Vector3(a.oeste ? (a.tipo == "aula" ? 9f : 6f) : (a.tipo == "aula" ? 15f : 18f), Y(piso), a.z1 - 2f), pg));
-            for (float z = 6f; z < 64f; z += 14f) puntos.Add(Punto("P_Pasillo", new Vector3(12f, Y(piso), z), pg));
+            for (float z = 27f; z < 64f; z += 12f) puntos.Add(Punto("P_Pasillo", new Vector3(12f, Y(piso), z), pg));
+            puntos.Add(Punto("P_Hall", new Vector3(17f, Y(piso), 18f), pg));
+            int nPiso = piso < 4 ? 5 : 4;   // 24 personas evacuando en total
 
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < nPiso; i++)
             {
                 var a = amb[(i * 2 + piso) % amb.Count];
                 Vector3 pos = new Vector3(a.oeste ? 8.8f : 15.2f, Y(piso) + 0.05f, Mathf.Lerp(a.z0 + 1f, a.z1 - 1f, (float)rnd.NextDouble()));
-                if (i >= 4) pos = new Vector3(11.5f + (float)rnd.NextDouble(), Y(piso) + 0.05f, 6f + (float)rnd.NextDouble() * 54f);
+                if (i >= 3) pos = new Vector3(11.5f + (float)rnd.NextDouble(), Y(piso) + 0.05f, 27f + (float)rnd.NextDouble() * 34f);
                 var go = NuevaPersona("Persona_" + NombrePiso[piso] + "_" + (i + 1), pos, n, out Transform cuerpo);
                 go.transform.SetParent(g, true);
                 var pe = go.AddComponent<PersonaEvacuando>();
-                bool desorientada = (piso == 2 && i == 1) || (piso == 3 && i == 4);
+                bool desorientada = (piso == 2 && i == 1) || (piso == 4 && i == 3);
                 Set(pe, "puntoEncuentro", encuentro);
                 Set(pe, "cuerpo", cuerpo);
                 var mios = new List<Transform> { puntos[(i * 2 + piso) % amb.Count], puntos[amb.Count + (i % (puntos.Count - amb.Count))], puntos[(i * 2 + piso + 3) % amb.Count] };
@@ -1282,9 +1702,9 @@ public static class ConstruirEscenarioFICCT
         // Posiciones en zonas libres del NavMesh (pasillos entre mesas, fondo del aula, centro del baño).
         var datos = new (string id, Vector3 pos, string nombre)[]
         {
-            ("Banos_Piso1", new Vector3(5.5f, Y(1), 5.5f), "Ana (tobillo lesionado en el baño del Piso 1)"),
-            ("Aula_236-27", new Vector3(21.5f, Y(2), 32.2f), "Luis (atrapado bajo un estante, Aula 236-27)"),
-            ("LabComputo1_Piso3", new Vector3(3.7f, Y(3), 25f), "Docente Rosa (intoxicada por humo, Lab. de Cómputo 1)"),
+            ("BanoMujeres_Piso1", new Vector3(18.5f, Y(1), 62f), "Ana (tobillo lesionado en el baño de mujeres del Piso 1)"),
+            ("Aula_236-25", new Vector3(23.0f, Y(2), 41f), "Luis (atrapado bajo un estante, Aula 236-25 del Piso 2)"),
+            ("LabComputo1_Piso4", new Vector3(3.6f, Y(4), 30f), "Docente Rosa (intoxicada por humo, Lab. de Cómputo 1 del Piso 4)"),
         };
         int i = 0;
         foreach (var d in datos)
@@ -1391,7 +1811,7 @@ public static class ConstruirEscenarioFICCT
         var aviso = TextoUI("Texto_Aviso", c, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1300f, 90f), 28f, TextAlignmentOptions.Center);
 
         var banner = Imagen("Banner_Emergencia", c, new Color(0.8f, 0f, 0f, 0.55f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(700f, 44f));
-        TextoUI("Texto_Banner", banner.transform, full0, full1, Vector2.zero, Vector2.zero, 28f, TextAlignmentOptions.Center).text = "¡EMERGENCIA! EVACÚA AL PATIO";
+        TextoUI("Texto_Banner", banner.transform, full0, full1, Vector2.zero, Vector2.zero, 28f, TextAlignmentOptions.Center).text = "¡EMERGENCIA! EVACÚA A LA CANCHA";
 
         var hud = canvasGO.AddComponent<HudSimulacro>();
         Set(hud, "textoMisiones", misiones);
