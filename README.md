@@ -19,6 +19,15 @@ hecho con **Unity 6000.4.9f1 (Unity 6.4)**, URP 17.4.0, Input System 1.19.0 y AI
 - **Generar:** File > Build Profiles > Windows > comprobar que `Scenes/Escenario` está en la lista > **Build** en `Builds/SimulacroFICCT.exe` (la carpeta `Builds/` está ignorada por Git por su tamaño).
   Por consola: `Unity.exe -batchmode -quit -projectPath . -buildWindows64Player Builds\SimulacroFICCT.exe`.
 
+## Video demo (flujos de fracaso y éxito)
+
+[▶ Ver el video completo con sonido: `Demo/SimulacroFICCT_Demo.mp4`](Demo/SimulacroFICCT_Demo.mp4) (2:35, 1280×720, audio del juego incluido, sin recortes ni aceleración).
+
+El video muestra en una sola toma continua los dos flujos del simulacro:
+
+1. **Flujo de fracaso / muerte:** se activa el pulsador de alarma del Piso 1 (suena la sirena y se enciende el incendio), el jugador entra de pie al fuego del basurero, la vida baja a 0 y aparece la **pantalla de resultados de FRACASO** ("Te quemaste: el fuego te alcanzó"); después se reinicia el simulacro.
+2. **Flujo de éxito (todas las misiones):** activar el **pulsador de alarma**, recoger el **extintor** y apagar el fuego pequeño del Piso 1, rescatar a **Ana** (baño de mujeres, Piso 1), **verificar que el Aula 236-12 esté vacía**, rescatar a **Luis** (Aula 236-25, Piso 2) y a la **Docente Rosa** (Lab. de Cómputo 1, Piso 4, avanzando agachado en el humo), **cerrar la puerta cortahumo** del laboratorio y evacuar con los 3 rescatados a la **cancha de fútbol (punto de encuentro)** hasta la **pantalla de ÉXITO** (3/3 rescatados, 3/3 misiones extra).
+
 ## Novedades finales (v4)
 - **Personajes caricatura:** cabeza redonda, ojos ovalados, 4 expresiones (alegre, sorprendido, preocupado, neutro), poleras de 12 colores, distintos tonos de piel y pantalón, brazos y piernas animados al caminar y gesto de pedir ayuda en atrapados y desorientados.
 - **Minimapa interactivo a la derecha:** plano 2D del piso actual y de la cancha, flecha rotatoria del jugador, marcadores de atrapados, misiones, extintor y cancha (con ▲/▼ si están en otro piso) y el objetivo actual pulsando.
