@@ -350,7 +350,7 @@ public static class ConstruirEscenarioFICCT
         var rb = zona.AddComponent<Rigidbody>();
         rb.isKinematic = true;
         zona.AddComponent<ZonaSegura>();
-        Texto3D("PUNTO DE ENCUENTRO", new Vector3(46f, 3.5f, 52.5f), Quaternion.Euler(0f, 180f, 0f), 6f, Color.green, g);
+        Texto3D("PUNTO DE ENCUENTRO", new Vector3(46f, 3.5f, 52.5f), Quaternion.identity, 6f, Color.green, g);
         CajaCentro("Cartel_Poste", new Vector3(46f, 1.5f, 52.8f), new Vector3(0.15f, 3f, 0.15f), "Metal", g);
         return Punto("PuntoEncuentro", new Vector3(46f, 0.05f, 33f), g);
     }
@@ -497,9 +497,9 @@ public static class ConstruirEscenarioFICCT
         Senal(g, new Vector3(13.85f, y + 2.45f, (accesoNorte.x + accesoNorte.y) / 2f), Quaternion.Euler(0f, -90f, 0f), "Senal_EscaleraNorte_" + p);
         if (p == 0)
         {
-            Senal(g, new Vector3(12f, y + 2.45f, 65.85f), Quaternion.identity, "Senal_SalidaPrincipal");
+            Senal(g, new Vector3(12f, y + 2.45f, 65.85f), Quaternion.Euler(0f, 180f, 0f), "Senal_SalidaPrincipal");
             Senal(g, new Vector3(23.85f, y + 2.45f, 51f), Quaternion.Euler(0f, -90f, 0f), "Senal_SalidaEste");
-            senalesSur.Add(Senal(g, new Vector3(16.5f, y + 2.45f, 0.15f), Quaternion.Euler(0f, 180f, 0f), "Senal_SalidaEmergencia"));
+            senalesSur.Add(Senal(g, new Vector3(16.5f, y + 2.45f, 0.15f), Quaternion.identity, "Senal_SalidaEmergencia"));
         }
         // Losa/cielo raso del último piso.
         if (p == 3) Caja("Losa_Techo", new Vector3(0f, Y(4) - 0.25f, 0f), new Vector3(Ancho, Y(4), Largo), "Techo", g);
@@ -517,8 +517,9 @@ public static class ConstruirEscenarioFICCT
         var r = go.GetComponent<Renderer>();
         r.sharedMaterial = matSenal != null ? matSenal : mats["Ayuda"];
         var s = go.AddComponent<SenalSalida>();
-        var t = Texto3D("SALIDA", pos + rot * new Vector3(0f, 0f, -0.04f), rot * Quaternion.Euler(0f, 180f, 0f), 2.2f, Color.white, g);
-        var luz = Luz("Luz_Senal", pos + rot * new Vector3(0f, -0.3f, -0.3f), Color.green, 0.6f, 3f, go.transform);
+        // El frente de la señal mira hacia rot * Vector3.forward; el texto queda delante del panel.
+        var t = Texto3D("SALIDA", pos + rot * new Vector3(0f, 0f, 0.04f), rot * Quaternion.Euler(0f, 180f, 0f), 2.2f, Color.white, g);
+        var luz = Luz("Luz_Senal", pos + rot * new Vector3(0f, -0.3f, 0.3f), Color.green, 0.6f, 3f, go.transform);
         Set(s, "panel", r);
         Set(s, "texto", t);
         Set(s, "luzSenal", luz);
@@ -879,7 +880,7 @@ public static class ConstruirEscenarioFICCT
         var g = new GameObject("Misiones").transform;
         // Pulsador de alarma: Piso 1 junto a la escalera norte.
         var pulsador = CajaCentro("PulsadorAlarma_P1", new Vector3(10.15f, Y(1) + 1.3f, 54f), new Vector3(0.12f, 0.3f, 0.25f), "Rojo", g);
-        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 54f), Quaternion.Euler(0f, 90f, 0f), 1.5f, Color.red, g);
+        Texto3D("ALARMA", new Vector3(10.25f, Y(1) + 1.6f, 54f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
         var p = pulsador.AddComponent<PulsadorAlarma>();
         Set(p, "boton", pulsador.GetComponent<Renderer>());
 
@@ -924,7 +925,7 @@ public static class ConstruirEscenarioFICCT
         var e = ext.AddComponent<Extintor>();
         Set(e, "chorro", chorro);
         Set(e, "accionUsar", Accion("Attack"));
-        Texto3D("EXTINTOR", new Vector3(13.85f, Y(1) + 1.6f, 45f), Quaternion.Euler(0f, -90f, 0f), 1.5f, Color.red, g);
+        Texto3D("EXTINTOR", new Vector3(13.85f, Y(1) + 1.6f, 45f), Quaternion.Euler(0f, 90f, 0f), 1.5f, Color.red, g);
     }
 
     // ------------------------------------------------------------------ personas
