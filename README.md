@@ -27,40 +27,53 @@ File > Build Profiles > Windows > comprobar que `Scenes/Escenario` está en la l
 | R | Reiniciar al terminar |
 
 ## Misiones y condiciones
-- La alarma suena sola a los 25 s (detector del Piso 3) o antes si usas el **pulsador** del Piso 1.
-- **Obligatorio:** rescatar a las **3 personas atrapadas** (Piso 1 baño del fondo, Piso 2 Aula 236-27, Piso 3 Laboratorio de Cómputo 1): mírala, pulsa E y te seguirá hasta el patio.
-- **Misiones extra (mínimo 1):** activar el pulsador de alarma, cerrar la puerta cortahumo del Laboratorio de Cómputo 1 (Piso 3) para que el humo no invada el pasillo, verificar que el Aula 236-12 (Piso 1) quedó vacía.
+- La alarma suena sola a los 25 s (detector de humo) o antes si usas el **pulsador** del Piso 1.
+- **Obligatorio:** rescatar a las **3 personas atrapadas** (Piso 1 baño de mujeres del fondo, Piso 2 Aula 236-25, Piso 4 Laboratorio de Cómputo 1): mírala, pulsa E y te seguirá hasta la cancha.
+- **Misiones extra (mínimo 1):** activar el pulsador de alarma, cerrar la puerta cortahumo del Laboratorio de Cómputo 1 (Piso 4) para que el humo no invada el pasillo, verificar que el Aula 236-12 (Piso 1) quedó vacía.
 - **Opcional:** guiar a las 2 personas desorientadas (esfera amarilla), apagar fuegos pequeños con el extintor.
-- **Éxito:** llegas al punto de encuentro (cancha al este) con los 3 rescatados y al menos 1 misión extra.
+- **Éxito:** llegas al punto de encuentro (cancha de fútbol a la derecha del módulo) con los 3 rescatados y al menos 1 misión extra.
 - **Fracaso:** mueres por fuego o humo, se acaba el tiempo (7 min) o llegas sin cumplir los objetivos.
 - La pantalla final muestra el tiempo, las personas salvadas, las misiones y el resultado, con botón **Reiniciar**.
 
 ## Escenario (Módulo 236)
-Bloque rectangular de 66 × 24 m con 4 niveles (Planta Baja, Piso 1, Piso 2 y Piso 3, de 3,3 m de altura cada uno), con **azotea plana de concreto y parapeto**
-(no es techo de casa) y fachada blanca/gris claro con franjas horizontales de ventanas con marco de aluminio.
-Por dentro tiene un **pasillo central cerrado**: paredes blancas, cielo raso blanco plano, zócalo gris oscuro, piso de cerámica claro, luminarias
-fluorescentes de doble tubo, ventanas altas sobre las puertas, tuberías rojas contra incendio, puertas de madera café oscuro con vidrio angosto
-(dobles en laboratorios y auditorio), placas azules con el número `236 / aula` sobre cada puerta y murales azules al lado.
-Las escaleras norte y sur están encerradas entre muros blancos, son de terrazo gris con pasamanos metálicos, tienen dos tramos y llevan `NavMeshLink`.
+Réplica del Módulo 236 de la FICCT (UAGRM, Av. Busch, Santa Cruz de la Sierra, Bolivia), basada en fotos y descripción de campo
+y en fotos oficiales de la FICCT. Bloque rectangular de 66 × 24 m con **5 niveles** (Planta Baja y Pisos 1 a 4, de 3,3 m cada uno),
+**azotea plana con parapeto** y fachada de **hormigón blanco con retícula/brise-soleil** (aletas verticales y losas horizontales)
+que enmarca **ventanas reales con vidrio transparente** en todos los pisos, un **paño vertical rojo**, letrero `MÓDULO 236 - FICCT`,
+escudos FICCT y UAGRM y el lema *"¡Transparente y Emprendedora!"* (paleta azul marino, blanco y rojo).
 
-| Piso | Distribución |
-|---|---|
-| Planta Baja | Baños (fondo sur), Aulas 236-01 y 236-02, Auditorio 236, Decanatura, Dirección de Carreras, Sala de Docentes, Vestíbulo y Hall Este |
-| Piso 1 | Baños (fondo sur), Aulas 236-11 a 236-19 |
-| Piso 2 | Baños (fondo sur), Aulas 236-21 a 236-29 |
-| Piso 3 (último) | Baños (fondo sur) y **laboratorios con computadoras**: Cómputo 1, Cómputo 2, Cómputo 3, Redes y Telecom. y Robótica |
+**Exterior.** El frente es el lado corto: canaleta cruzada por un **puentecito** (rampa beige a la izquierda y 2 escalones a la derecha),
+setos verdes a ambos lados, **pórtico de doble altura** con 2 columnas grises y las banderas de **Santa Cruz** y **Bolivia**, y encima
+el **balcón abierto del Piso 1** (baranda metálica con pasamanos de madera). A la izquierda está el **parqueo** de ladrillo rojizo con autos,
+vereda, **pasillo techado** metálico a dos aguas, bolardos amarillos y palmeras; a la derecha la **cancha de fútbol**, que es el punto de encuentro.
 
-Los **baños están al fondo (extremo sur) de cada piso**, con azulejo blanco, piso oscuro, cubículos metálicos, mesón de granito con espejo y celosía.
-Las aulas tienen pupitres, pizarra blanca, cortinas azul oscuro y aire acondicionado split; los laboratorios tienen filas de mesas con monitores,
-teclados, CPU, sillas, pizarra blanca y rack de red. El incendio empieza en el Laboratorio de Cómputo 1 (Piso 3).
-Hay 3 salidas: la principal al norte, la de emergencia al sur y la puerta este al patio.
-El punto de encuentro es la cancha sintética del este (`ZonaSegura`).
+**Planta Baja.** Al entrar: sillas de espera, pizarrón café, pantalla, tachos azul/rojo y escudos. A la derecha la **Sala de Docentes**;
+al frente el hall con las ventanillas de **CAJAS**; a la izquierda el **Centro Interno de Sistemas**; bajo las gradas la **caseta del
+encargado de llaves** y frente a ella el **ascensor** (en la misma posición en los 5 niveles).
+
+**Pisos superiores.** Al subir las gradas queda el ascensor al frente; a la izquierda el **pasillo largo** con aulas/laboratorios a ambos lados y
+los **baños al fondo** (izquierda hombres, derecha mujeres); a la derecha (lado del frente) los ambientes de cada piso:
+
+| Nivel | Lado del frente (derecha al subir) | Pasillo largo (izquierda al subir) |
+|---|---|---|
+| Planta Baja | Hall de ingreso, Sala de Docentes | Centro Interno de Sistemas, Cajas, salida de emergencia a la cancha, Aulas 236-01 a 236-04, baños |
+| Piso 1 | **Balcón** abierto, **CPD**, sala de reuniones | Aulas 236-11 a 236-16 (mobiliario **azul y blanco**), baños |
+| Piso 2 | **Direcciones de Carrera** (Informática y Sistemas) | Aulas 236-21 a 236-26 (azul y blanco), baños |
+| Piso 3 | Dirección de Carrera Redes y Telecom., oficinas | Aulas 236-31 a 236-36 (**mesas y sillas individuales café**), baños |
+| Piso 4 | **Auditorio** (parquet en cuadros, telón rojo, cortinas azul marino, sillas plásticas blancas, mesa con mantel azul) | **Laboratorios con iMac** (Cómputo 1, 2, 3 y Redes y Telecom.), baños |
+
+Las gradas son de terrazo con pasamanos metálicos, conectan los 5 niveles con `NavMeshLink` y tienen ventanas amplias.
+La iluminación de día es luminosa (sol, luz ambiente tricolor, ventanas reales y luces de techo); al sonar la alarma se cortan las
+luces normales, se atenúa el ambiente y quedan las luces de emergencia y balizas.
+Hay 3 salidas: la **principal** por el puentecito, la **salida de emergencia lateral** directa a la cancha y la **trasera** al fondo del
+pasillo de PB, que se bloquea con escombros y fuego durante la emergencia (`BloqueoRuta`). El incendio empieza en el Laboratorio de
+Cómputo 1 (Piso 4). El punto de encuentro es la cancha de fútbol (`ZonaSegura`).
 
 ## Trazabilidad de requerimientos
 | Requerimiento del enunciado | Implementación |
 |---|---|
-| Ambiente FICCT con varios pisos, aulas, laboratorio, escaleras y patio | `Assets/Editor/ConstruirEscenarioFICCT.cs` (`Distribucion`, `ConstruirPiso`, `Fachada`, `DetallesPasillo`, `Banos`, `Escalera`, `Techo`, `PatioYZonaSegura`) → objetos `Modulo236_FICCT`, `Patio_Cancha_PuntoEncuentro` |
-| ≥ 2 salidas (una de emergencia) | `Salida_Norte_Principal`, `Salida_Sur_Emergencia`, `Salida_Este_Patio` (builder) |
+| Ambiente FICCT con varios pisos, aulas, laboratorio, escaleras y patio | `Assets/Editor/ConstruirEscenarioFICCT.cs` (`Distribucion`, `ConstruirPiso`, `FranjaFrontal`, `HallYEscalera`, `Ascensor`, `Auditorio`, `FachadaExterior`, `Exterior`, `Banos`, `Escalera`, `Techo`, `PatioYZonaSegura`) → objetos `Modulo236_FICCT`, `Cancha_Futbol_PuntoEncuentro` |
+| ≥ 2 salidas (una de emergencia) | `Salida_Frontal_Principal`, `Salida_Este_Emergencia_Cancha`, `Salida_Trasera` (builder) |
 | Colisiones coherentes y límites | BoxColliders en muros, losas, rampas y `Limite_Mapa`; `Assets/Scripts/LimiteEscenario.cs` |
 | ≥ 20 personas con NavMesh, actividad previa, velocidades y rutas variadas | `Assets/Scripts/Emergencia/PersonaEvacuando.cs` (24 NPC en `Personas`, patrulla, 3 salidas, velocidad de 3,2 a 5,2) + `NavMesh_Surface` |
 | Persona desorientada que espera al jugador | `PersonaEvacuando.esDesorientada` (2 NPC `_Desorientada`) + `IInteractuable` |
@@ -71,7 +84,7 @@ El punto de encuentro es la cancha sintética del este (`ZonaSegura`).
 | Agacharse | `Assets/Scripts/ControladorPrimeraPersona.cs` (`EstaAgachado`, comprueba el techo) |
 | **Extintor** (recoger, rayo y partículas, solo fuegos pequeños) | `Assets/Scripts/Emergencia/Extintor.cs`, `Fuego.cs` (`esFuegoPequeno`, `vidaFuego`, `Apagar`) |
 | **Propagación de fuego y humo** (corrutinas, más daño de pie que agachado) | `PropagadorIncendio.cs`, `ZonaHumo.cs`, `SaludJugador.RecibirDanoHumo`, `HumoAmbiente.cs` |
-| **Ruta bloqueada** (NavMeshObstacle con carve) | `Assets/Scripts/Emergencia/BloqueoRuta.cs` (`BloqueoRuta_SalidaSur`), los NPC cambian de salida |
+| **Ruta bloqueada** (NavMeshObstacle con carve) | `Assets/Scripts/Emergencia/BloqueoRuta.cs` (`BloqueoRuta_SalidaTrasera`), los NPC cambian de salida |
 | **Señalización con Shader Graph** (3 estados) | `Assets/Shaders/SG_SenalSalida.shadergraph` (`_Estado`: 0 normal, 1 emergencia, 2 bloqueada), `Assets/Materiales/M_SenalSalida.mat`, `SenalSalida.cs` |
 | **Iluminación de emergencia** (corte de luces normales) | `ControladorIluminacionEmergencia.cs`, `LucesAlarma.cs`, `Assets/Audio/Alarma.wav` |
 | Repositorio con historial real | Git: commits pequeños por funcionalidad |
