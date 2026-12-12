@@ -8,7 +8,7 @@ using UnityEngine.AI;
 
 // Verificación automática del escenario (modo batch):
 //   Unity -batchmode -quit -projectPath . -executeMethod VerificarEscenarioFICCT.Verificar
-// Comprueba rutas completas de los 27 NPC hasta el punto de encuentro, que ningún tramo de ruta
+// Comprueba rutas completas de todos los NPC (24 evacuando + 7 atrapados, Decano incluido) hasta el punto de encuentro, que ningún tramo de ruta
 // atraviese muros (Linecast a 1.1 m) ni salte entre pisos fuera de la escalera, spawns limpios,
 // NavMesh sin islas elevadas y referencias de los componentes nuevos sin nulos.
 public static class VerificarEscenarioFICCT
@@ -75,7 +75,7 @@ public static class VerificarEscenarioFICCT
         int nulos = 0, comps = 0;
         foreach (var mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
         {
-            if (!(mb is MinimapaSimulacro || mb is GuiaSimulacro || mb is AnimacionPersona || mb is HudSimulacro)) continue;
+            if (!(mb is MinimapaSimulacro || mb is GuiaSimulacro || mb is AnimacionPersona || mb is HudSimulacro || mb is PantallaResultados)) continue;
             comps++;
             var so = new SerializedObject(mb); var it = so.GetIterator();
             while (it.NextVisible(true))
@@ -85,6 +85,45 @@ public static class VerificarEscenarioFICCT
         Debug.Log("[VERIF] componentes Minimapa=" + Object.FindObjectsByType<MinimapaSimulacro>().Length + " Guia=" + Object.FindObjectsByType<GuiaSimulacro>().Length
             + " AnimacionPersona=" + Object.FindObjectsByType<AnimacionPersona>().Length + " revisados=" + comps + " nulos=" + nulos);
         errores += nulos;
+        // Tipos de personaje, puntaje, Oficina Decano (Piso 3), Rolex, extintores y vida.
+        var atrapados = Object.FindObjectsByType<PersonaAtrapada>(FindObjectsInactive.Include);
+        var tipos = new HashSet<TipoPersonaje>(atrapados.Select(x => x.Tipo));
+        int puntajeMax = atrapados.Sum(x => x.Puntos);
+        Debug.Log("[VERIF] atrapados=" + atrapados.Length + " tipos=" + tipos.Count + " (" + string.Join(", ", atrapados.Select(x => x.NombreCorto + ":" + x.Tipo + ":" + x.Puntos)) + ") puntaje_max=" + puntajeMax);
+        if (tipos.Count < 5 || atrapados.Length < 6) { errores++; Debug.Log("[VERIF] FALTAN tipos de personaje atrapados"); }
+        foreach (var x in atrapados)
+        {
+            var so = new SerializedObject(x);
+            if (so.FindProperty("cartel").objectReferenceValue == null || so.FindProperty("indicadorAyuda").objectReferenceValue == null || so.FindProperty("puntoEncuentro").objectReferenceValue == null)
+            { errores++; Debug.Log("[VERIF] NULO en PersonaAtrapada " + x.name); }
+        }
+        var oficina = GameObject.Find("Oficina_Decano");
+        bool oficinaOk = oficina != null && oficina.transform.parent != null && oficina.transform.parent.parent != null && oficina.transform.parent.parent.name == "Piso 3"
+            && oficina.GetComponentsInChildren<TMPro.TextMeshPro>().Any(t => t.text == "OFICINA DECANO");
+        var decano = atrapados.FirstOrDefault(x => x.Tipo == TipoPersonaje.Decano);
+        bool decanoOk = decano != null && decano.transform.Find("Cuerpo/Brazo_Izq/Reloj_Rolex") != null
+            && GuiaSimulacro.Piso(decano.transform.position.y) == 3 && decano.transform.position.x > 12.2f && decano.transform.position.z < 11.8f;
+        Debug.Log("[VERIF] oficina_decano_piso3=" + oficinaOk + " decano_en_oficina_con_rolex=" + decanoOk + (decano != null ? " pos=" + decano.transform.position : ""));
+        if (!oficinaOk || !decanoOk) errores++;
+        var extintores = Object.FindObjectsByType<Extintor>(FindObjectsInactive.Include);
+        var pisosExt = new HashSet<int>(extintores.Select(x => GuiaSimulacro.Piso(x.transform.position.y)));
+        Debug.Log("[VERIF] extintores=" + extintores.Length + " pisos=" + string.Join(",", pisosExt.OrderBy(x => x)));
+        if (extintores.Length != 5 || pisosExt.Count != 5) errores++;
+        var salud = Object.FindAnyObjectByType<SaludJugador>();
+        float vidaMax = salud != null ? new SerializedObject(salud).FindProperty("vidaMaxima").floatValue : 0f;
+        bool textoVida = salud != null && new SerializedObject(salud).FindProperty("textoVida").objectReferenceValue != null;
+        Debug.Log("[VERIF] vida_maxima=" + vidaMax + " texto_vida=" + textoVida);
+        if (vidaMax < 250f || !textoVida) errores++;
+        var npcs = Object.FindObjectsByType<PersonaEvacuando>(FindObjectsInactive.Include);
+        Debug.Log("[VERIF] npc_evacuando=" + npcs.Length + " docentes=" + npcs.Count(x => x.name.Contains("Docente")) + " auxiliares=" + npcs.Count(x => x.name.Contains("Auxiliar")) + " limpieza=" + npcs.Count(x => x.name.Contains("Limpieza")));
+        // Señalización física: señales de salida, letreros EXTINTOR, placas de la Oficina Decano y del piso.
+        var textos = Object.FindObjectsByType<TMPro.TextMeshPro>(FindObjectsInactive.Include);
+        int senalesSalida = Object.FindObjectsByType<SenalSalida>(FindObjectsInactive.Include).Length;
+        int letrerosExt = textos.Count(t => t.text == "EXTINTOR");
+        bool placaExt = textos.Any(t => t.text == "OFICINA DECANO"), placaInt = textos.Any(t => t.text.StartsWith("DECANATO") && t.text.Contains("MIGUEL PEINADO"));
+        int carteles = textos.Count(t => t.text.Contains("pts)"));
+        Debug.Log("[VERIF] senales_salida=" + senalesSalida + " letreros_extintor=" + letrerosExt + " placa_oficina_decano=" + placaExt + " placa_decanato=" + placaInt + " carteles_puntaje=" + carteles);
+        if (senalesSalida == 0 || letrerosExt != 5 || !placaExt || !placaInt || carteles != atrapados.Length) errores++;
         Debug.Log("[VERIF] RESULTADO " + (errores == 0 ? "OK" : "FALLA errores=" + errores));
     }
 }
