@@ -21,8 +21,12 @@ hecho con **Unity 6000.4.9f1 (Unity 6.4)**, URP 17.4.0, Input System 1.19.0 y AI
 
 ## Video demo (flujos de fracaso y éxito)
 
-[▶ Ver el video completo con sonido: `Demo/SimulacroFICCT_Demo.mp4`](Demo/SimulacroFICCT_Demo.mp4) (2:35, 1280×720, audio del juego incluido, sin recortes ni aceleración).
 
+https://github.com/user-attachments/assets/17f1c51d-dac2-4e37-b387-a733ec18283d
+
+
+
+[▶ Ver el video completo: `Demo/SimulacroFICCT_Demo.mp4`](Demo/SimulacroFICCT_Demo.mp4) 
 El video muestra en una sola toma continua los dos flujos del simulacro:
 
 1. **Flujo de fracaso / muerte:** se activa el pulsador de alarma del Piso 1 (suena la sirena y se enciende el incendio), el jugador entra de pie al fuego del basurero, la vida baja a 0 y aparece la **pantalla de resultados de FRACASO** ("Te quemaste: el fuego te alcanzó"); después se reinicia el simulacro.
