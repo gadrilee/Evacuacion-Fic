@@ -13,6 +13,8 @@ public class HudSimulacro : MonoBehaviour
     [SerializeField] TMP_Text textoIndicacion;
     [SerializeField] TMP_Text textoAviso;
     [SerializeField] GameObject bannerEmergencia;
+    [SerializeField] GameObject fondoIndicacion;
+    [SerializeField] GameObject fondoAviso;
     [SerializeField] InteraccionJugador interaccion;
     [SerializeField] ControladorPrimeraPersona controlador;
     [SerializeField] SaludJugador salud;
@@ -26,7 +28,7 @@ public class HudSimulacro : MonoBehaviour
         if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.AlAvisar += MostrarAviso;
         if (bannerEmergencia != null) bannerEmergencia.SetActive(false);
         if (textoAviso != null) textoAviso.text = "";
-        MostrarAviso("Simulacro FICCT - Módulo 236. Explora el Piso 1; espera la alarma o usa el pulsador.");
+        MostrarAviso("Simulacro FICCT - Módulo 236. Sigue el panel SIGUIENTE PASO y la flecha amarilla.");
     }
 
     void OnDestroy()
@@ -50,7 +52,7 @@ public class HudSimulacro : MonoBehaviour
         if (textoTiempo != null)
         {
             if (g.Estado == EstadoSimulacro.Normal)
-                textoTiempo.text = "Clases normales" + (g.SegundosParaAlarma > 0f ? "" : "");
+                textoTiempo.text = "CLASES NORMALES  ·  alarma en " + Formato(g.SegundosParaAlarma);
             else
             {
                 float t = g.TiempoEmergencia;
@@ -66,12 +68,12 @@ public class HudSimulacro : MonoBehaviour
         if (textoMisiones != null)
         {
             sb.Clear();
-            sb.AppendLine("<b>MISIONES</b>");
+            sb.AppendLine("<b><color=#FFD54A>MISIONES</color></b>");
             sb.AppendLine(Check(g.PersonasRescatadas >= g.PersonasAtrapadasObjetivo) + " Rescatar atrapados: " + g.PersonasRescatadas + "/" + g.PersonasAtrapadasObjetivo);
-            sb.AppendLine("<size=80%>Misiones extra (mín. " + g.MisionesExtraObjetivo + "):</size>");
-            foreach (var m in g.MisionesExtra) sb.AppendLine("  " + Check(m.Value) + " " + m.Key);
-            sb.AppendLine(Check(false) + " Llegar al punto de encuentro (patio)");
-            sb.Append("<size=80%>Evacuados: " + g.EvacuadosNPC + "/" + g.TotalNPC + "</size>");
+            sb.AppendLine("<color=#9FC3FF>Misiones extra (mín. " + g.MisionesExtraObjetivo + "): " + g.MisionesExtraCompletadas + " hecha(s)</color>");
+            foreach (var m in g.MisionesExtra) sb.AppendLine("   " + Check(m.Value) + " " + m.Key);
+            sb.AppendLine(Check(g.Estado == EstadoSimulacro.Victoria) + " Llegar al punto de encuentro (cancha)");
+            sb.Append("<color=#BBBBBB>Evacuados: " + g.EvacuadosNPC + "/" + g.TotalNPC + "</color>");
             textoMisiones.text = sb.ToString();
         }
 
@@ -87,6 +89,8 @@ public class HudSimulacro : MonoBehaviour
         }
 
         if (textoIndicacion != null) textoIndicacion.text = interaccion != null ? interaccion.TextoIndicacion : "";
+        if (fondoIndicacion != null) fondoIndicacion.SetActive(textoIndicacion != null && textoIndicacion.text.Length > 0);
+        if (fondoAviso != null) fondoAviso.SetActive(textoAviso != null && textoAviso.text.Length > 0);
 
         if (textoAviso != null && tiempoAviso > 0f)
         {
