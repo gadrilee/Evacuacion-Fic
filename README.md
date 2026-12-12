@@ -28,24 +28,38 @@ File > Build Profiles > Windows > comprobar que `Scenes/Escenario` está en la l
 
 ## Misiones y condiciones
 - La alarma suena sola a los 25 s (detector del Piso 3) o antes si usas el **pulsador** del Piso 1.
-- **Obligatorio:** rescatar a las **3 personas atrapadas** (Piso 1 Aula 236-14, Piso 2 Aula 236-27, Piso 3 Aula 236-35): mírala, pulsa E y te seguirá hasta el patio.
-- **Misiones extra (mínimo 1):** activar el pulsador de alarma, cerrar la puerta cortahumo del Laboratorio de Redes (Piso 2), verificar que el Aula 236-12 (Piso 1) quedó vacía.
+- **Obligatorio:** rescatar a las **3 personas atrapadas** (Piso 1 baño del fondo, Piso 2 Aula 236-27, Piso 3 Laboratorio de Cómputo 1): mírala, pulsa E y te seguirá hasta el patio.
+- **Misiones extra (mínimo 1):** activar el pulsador de alarma, cerrar la puerta cortahumo del Laboratorio de Cómputo 1 (Piso 3) para que el humo no invada el pasillo, verificar que el Aula 236-12 (Piso 1) quedó vacía.
 - **Opcional:** guiar a las 2 personas desorientadas (esfera amarilla), apagar fuegos pequeños con el extintor.
 - **Éxito:** llegas al punto de encuentro (cancha al este) con los 3 rescatados y al menos 1 misión extra.
 - **Fracaso:** mueres por fuego o humo, se acaba el tiempo (7 min) o llegas sin cumplir los objetivos.
 - La pantalla final muestra el tiempo, las personas salvadas, las misiones y el resultado, con botón **Reiniciar**.
 
 ## Escenario (Módulo 236)
-Bloque de 66 × 24 m con 4 niveles (Planta Baja, Piso 1, Piso 2 y Piso 3, de 3,3 m de altura cada uno), techo de teja rojiza a dos aguas, paredes blancas,
-piso de cerámica gris y puertas de madera. Un pasillo central une las aulas del oeste y del este. Las escaleras norte y sur son de rampa con peldaños,
-tienen dos carriles separados por un muro central y llevan `NavMeshLink`. En la Planta Baja están el auditorio, la decanatura, las direcciones, los baños, el vestíbulo y el Hall Este.
-Cada piso superior tiene 8 aulas y un laboratorio (Cómputo 1, Redes y Telecom. y Robótica). Hay 3 salidas: la principal al norte, la de emergencia al sur y la puerta este al patio.
+Bloque rectangular de 66 × 24 m con 4 niveles (Planta Baja, Piso 1, Piso 2 y Piso 3, de 3,3 m de altura cada uno), con **azotea plana de concreto y parapeto**
+(no es techo de casa) y fachada blanca/gris claro con franjas horizontales de ventanas con marco de aluminio.
+Por dentro tiene un **pasillo central cerrado**: paredes blancas, cielo raso blanco plano, zócalo gris oscuro, piso de cerámica claro, luminarias
+fluorescentes de doble tubo, ventanas altas sobre las puertas, tuberías rojas contra incendio, puertas de madera café oscuro con vidrio angosto
+(dobles en laboratorios y auditorio), placas azules con el número `236 / aula` sobre cada puerta y murales azules al lado.
+Las escaleras norte y sur están encerradas entre muros blancos, son de terrazo gris con pasamanos metálicos, tienen dos tramos y llevan `NavMeshLink`.
+
+| Piso | Distribución |
+|---|---|
+| Planta Baja | Baños (fondo sur), Aulas 236-01 y 236-02, Auditorio 236, Decanatura, Dirección de Carreras, Sala de Docentes, Vestíbulo y Hall Este |
+| Piso 1 | Baños (fondo sur), Aulas 236-11 a 236-19 |
+| Piso 2 | Baños (fondo sur), Aulas 236-21 a 236-29 |
+| Piso 3 (último) | Baños (fondo sur) y **laboratorios con computadoras**: Cómputo 1, Cómputo 2, Cómputo 3, Redes y Telecom. y Robótica |
+
+Los **baños están al fondo (extremo sur) de cada piso**, con azulejo blanco, piso oscuro, cubículos metálicos, mesón de granito con espejo y celosía.
+Las aulas tienen pupitres, pizarra blanca, cortinas azul oscuro y aire acondicionado split; los laboratorios tienen filas de mesas con monitores,
+teclados, CPU, sillas, pizarra blanca y rack de red. El incendio empieza en el Laboratorio de Cómputo 1 (Piso 3).
+Hay 3 salidas: la principal al norte, la de emergencia al sur y la puerta este al patio.
 El punto de encuentro es la cancha sintética del este (`ZonaSegura`).
 
 ## Trazabilidad de requerimientos
 | Requerimiento del enunciado | Implementación |
 |---|---|
-| Ambiente FICCT con varios pisos, aulas, laboratorio, escaleras y patio | `Assets/Editor/ConstruirEscenarioFICCT.cs` (`ConstruirPiso`, `Escalera`, `Techo`, `PatioYZonaSegura`) → objetos `Modulo236_FICCT`, `Patio_Cancha_PuntoEncuentro` |
+| Ambiente FICCT con varios pisos, aulas, laboratorio, escaleras y patio | `Assets/Editor/ConstruirEscenarioFICCT.cs` (`Distribucion`, `ConstruirPiso`, `Fachada`, `DetallesPasillo`, `Banos`, `Escalera`, `Techo`, `PatioYZonaSegura`) → objetos `Modulo236_FICCT`, `Patio_Cancha_PuntoEncuentro` |
 | ≥ 2 salidas (una de emergencia) | `Salida_Norte_Principal`, `Salida_Sur_Emergencia`, `Salida_Este_Patio` (builder) |
 | Colisiones coherentes y límites | BoxColliders en muros, losas, rampas y `Limite_Mapa`; `Assets/Scripts/LimiteEscenario.cs` |
 | ≥ 20 personas con NavMesh, actividad previa, velocidades y rutas variadas | `Assets/Scripts/Emergencia/PersonaEvacuando.cs` (24 NPC en `Personas`, patrulla, 3 salidas, velocidad de 3,2 a 5,2) + `NavMesh_Surface` |
