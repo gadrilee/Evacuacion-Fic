@@ -29,6 +29,17 @@ public class HudSimulacro : MonoBehaviour
         if (bannerEmergencia != null) bannerEmergencia.SetActive(false);
         if (textoAviso != null) textoAviso.text = "";
         MostrarAviso("Simulacro FICCT - Módulo 236. Sigue el panel SIGUIENTE PASO y la flecha amarilla.");
+        ActualizarLeyendaControles();
+    }
+
+    // La leyenda de controles está guardada en la escena; aquí se agrega el salto sin regenerarla.
+    static void ActualizarLeyendaControles()
+    {
+        foreach (TMP_Text txt in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (txt.gameObject.name != "Texto_Controles" || txt.text.Contains("saltar")) continue;
+            txt.text = txt.text.Replace("</color> correr", "</color> correr  ·  <color=#FFD54A>Espacio</color> saltar");
+        }
     }
 
     void OnDestroy()
@@ -73,7 +84,7 @@ public class HudSimulacro : MonoBehaviour
             int total = Mathf.Max(g.PersonasAtrapadasTotales, g.PersonasAtrapadasObjetivo);
             sb.AppendLine(Check(g.PersonasRescatadas >= g.PersonasAtrapadasObjetivo) + " Rescatar atrapados: " + g.PersonasRescatadas + "/" + total + " (mín. " + g.PersonasAtrapadasObjetivo + ")");
             if (g.AtrapadosDe(TipoPersonaje.Decano) > 0)
-                sb.AppendLine("   " + Check(g.RescatadosDe(TipoPersonaje.Decano) >= g.AtrapadosDe(TipoPersonaje.Decano)) + " <color=#FFD700>★ Decano Miguel Peinado (+500)</color>");
+                sb.AppendLine("   " + Check(g.RescatadosDe(TipoPersonaje.Decano) >= g.AtrapadosDe(TipoPersonaje.Decano)) + " <color=#FFD700>* Decano Miguel Peinado (+500)</color>");
             sb.AppendLine("<color=#9FC3FF>Misiones extra (mín. " + g.MisionesExtraObjetivo + "): " + g.MisionesExtraCompletadas + " hecha(s)</color>");
             foreach (var m in g.MisionesExtra) sb.AppendLine("   " + Check(m.Value) + " " + m.Key);
             sb.AppendLine(Check(g.Estado == EstadoSimulacro.Victoria) + " Llegar al punto de encuentro (cancha)");

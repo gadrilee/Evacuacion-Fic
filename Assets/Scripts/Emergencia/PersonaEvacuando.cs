@@ -60,6 +60,21 @@ public class PersonaEvacuando : MonoBehaviour, IInteractuable
         BloqueoRuta.AlBloquearRuta += AlBloquearRuta;
         agente.speed = velocidadPaseo;
         temporizador = Random.Range(0f, pausaPatrulla.y);
+        IgnorarColisionConJugador();
+    }
+
+    // Quita el bloqueo físico entre este personaje y el jugador, para que los que lo siguen
+    // no lo acorralen en pasillos o laboratorios. El rayo de interacción [E] sigue detectando
+    // el collider del personaje porque Physics.IgnoreCollision no afecta a los raycasts.
+    void IgnorarColisionConJugador()
+    {
+        CharacterController jugadorCC = FindFirstObjectByType<CharacterController>();
+        if (jugadorCC == null) return;
+        foreach (Collider col in GetComponentsInChildren<Collider>(true))
+        {
+            if (col == jugadorCC || col is CharacterController) continue;
+            Physics.IgnoreCollision(col, jugadorCC, true);
+        }
     }
 
     void OnDestroy()

@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 
 // Mueve al jugador en primera persona con CharacterController e Input Actions.
 // Permite agacharse (C o Ctrl izquierdo) para respirar menos humo.
+// Permite saltar con Espacio para pasar mesas/escritorios o liberarse si queda encerrado.
 [RequireComponent(typeof(CharacterController))]
 public class ControladorPrimeraPersona : MonoBehaviour
 {
@@ -18,6 +19,10 @@ public class ControladorPrimeraPersona : MonoBehaviour
     [SerializeField] float velocidadCorrer = 5.4f;
     [SerializeField] float velocidadAgachado = 1.6f;
     [SerializeField] float gravedad = -20f;
+
+    [Header("Salto")]
+    [SerializeField] float alturaSalto = 1.55f;      // supera mesas y escritorios de 0.75-0.90 m
+    [SerializeField] float coyoteTime = 0.12f;        // margen para saltar justo después de dejar el suelo
 
     [Header("Mirada")]
     [SerializeField] float sensibilidad = 0.12f;
@@ -35,6 +40,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     float baseCapsula;      // altura de los pies respecto al pivote
     float alturaCamaraDePie;
     bool quiereAgacharse;
+    float tiempoDesdeSuelo;
 
     // Lo consultan SaludJugador, ZonaHumo y el HUD.
     public bool EstaAgachado { get; private set; }
@@ -142,6 +148,17 @@ public class ControladorPrimeraPersona : MonoBehaviour
         {
             velocidadVertical = -2f;
         }
+
+        // Salto con Espacio (con un pequeño margen tras dejar el suelo).
+        tiempoDesdeSuelo = controlador.isGrounded ? 0f : tiempoDesdeSuelo + Time.deltaTime;
+        bool pulsoSalto = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+        if (pulsoSalto && tiempoDesdeSuelo <= coyoteTime && velocidadVertical <= 0.5f)
+        {
+            // Si estaba agachado intenta levantarse para no quedar trabado bajo un objeto.
+            if (EstaAgachado && HayEspacioParaPararse()) quiereAgacharse = false;
+            velocidadVertical = Mathf.Sqrt(2f * Mathf.Abs(gravedad) * alturaSalto);
+            tiempoDesdeSuelo = coyoteTime + 1f;   // evita un segundo salto en el aire
+        }
         velocidadVertical += gravedad * Time.deltaTime;
         movimiento.y = velocidadVertical;
 
@@ -164,5 +181,6 @@ public class ControladorPrimeraPersona : MonoBehaviour
         transform.position = posicion;
         controlador.enabled = true;
         velocidadVertical = 0f;
+        tiempoDesdeSuelo = 0f;
     }
 }

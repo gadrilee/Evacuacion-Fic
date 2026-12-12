@@ -14,7 +14,7 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
     [SerializeField] Transform cuerpo;
     [SerializeField] GameObject indicadorAyuda;
     [SerializeField] Transform cartel;
-    [SerializeField] float distanciaSeguimiento = 2.2f;
+    [SerializeField] float distanciaSeguimiento = 2.5f;   // se detiene a esta distancia para no tapar la cámara
     [SerializeField] float velocidad = 4.6f;
     [SerializeField] float distanciaReencuentro = 14f;
     [SerializeField] Transform puntoEncuentro;
@@ -50,6 +50,10 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
     void Start()
     {
         if (GestorSimulacro.Instancia != null) GestorSimulacro.Instancia.RegistrarPersonaAtrapada(tipo);
+        IgnorarColisionConJugador();
+        // La escena guarda 2.2; se asegura al menos 2.5 m para que no se peguen a la cámara.
+        distanciaSeguimiento = Mathf.Max(distanciaSeguimiento, 2.5f);
+        agente.stoppingDistance = Mathf.Max(0.3f, distanciaSeguimiento - 0.6f);
         agente.isStopped = true;
     }
 
@@ -58,6 +62,7 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
         if (estado != Estado.Atrapada) return;
         jugador = quien.transform;
         estado = Estado.Siguiendo;
+        IgnorarColisionConJugador();
         agente.isStopped = false;
         if (indicadorAyuda != null) indicadorAyuda.SetActive(false);
         if (cuerpo != null) { cuerpo.localRotation = rotacionCuerpo; cuerpo.localPosition = posicionCuerpo; }
@@ -65,6 +70,20 @@ public class PersonaAtrapada : MonoBehaviour, IInteractuable
         {
             GestorSimulacro.Instancia.SeguidorIniciado();
             GestorSimulacro.Instancia.Avisar(NombreCorto + " te sigue (+" + Puntos + " pts al llegar). Llévalo al punto de encuentro en la cancha.");
+        }
+    }
+
+    // Quita el bloqueo físico entre este personaje y el jugador, para que los que lo siguen
+    // no lo acorralen en pasillos o laboratorios. El rayo de interacción [E] sigue detectando
+    // el collider del personaje porque Physics.IgnoreCollision no afecta a los raycasts.
+    void IgnorarColisionConJugador()
+    {
+        CharacterController jugadorCC = FindFirstObjectByType<CharacterController>();
+        if (jugadorCC == null) return;
+        foreach (Collider col in GetComponentsInChildren<Collider>(true))
+        {
+            if (col == jugadorCC || col is CharacterController) continue;
+            Physics.IgnoreCollision(col, jugadorCC, true);
         }
     }
 

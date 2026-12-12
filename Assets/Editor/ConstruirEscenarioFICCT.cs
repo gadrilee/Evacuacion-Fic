@@ -2249,7 +2249,7 @@ public static class ConstruirEscenarioFICCT
         if (slider.fillRect != null) slider.fillRect.GetComponent<Image>().color = new Color(0.9f, 0.15f, 0.15f);
         var estado = TextoUI("Texto_Estado", pVida.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f), new Vector2(-32f, 56f), 20f, TextAlignmentOptions.TopLeft);
         var controles = TextoUI("Texto_Controles", pVida.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 40f), new Vector2(-32f, 64f), 17f, TextAlignmentOptions.BottomLeft);
-        controles.text = "<color=#FFD54A>WASD</color> mover  ·  <color=#FFD54A>Shift</color> correr  ·  <color=#FFD54A>E</color> interactuar\n<color=#FFD54A>C</color> agacharse  ·  <color=#FFD54A>Clic</color> usar extintor  ·  <color=#FFD54A>R</color> reiniciar al final";
+        controles.text = "<color=#FFD54A>WASD</color> mover  ·  <color=#FFD54A>Shift</color> correr  ·  <color=#FFD54A>Espacio</color> saltar  ·  <color=#FFD54A>E</color> interactuar\n<color=#FFD54A>C</color> agacharse  ·  <color=#FFD54A>Clic</color> usar extintor  ·  <color=#FFD54A>R</color> reiniciar al final";
         controles.lineSpacing = 8f;
 
         // 4) Centro-abajo: prompt [E] y avisos.
@@ -2265,7 +2265,7 @@ public static class ConstruirEscenarioFICCT
         tituloMapa.fontStyle = FontStyles.Bold; tituloMapa.text = "MAPA";
         var area = UI("Area_Mapa", pMapa.transform, centro, centro, new Vector2(0f, 12f), new Vector2(270f, 300f));
         var leyenda = TextoUI("Leyenda_Mapa", pMapa.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-16f, 40f), 14f, TextAlignmentOptions.Center);
-        leyenda.text = "<color=#4DFF73>▲ Tú</color>  <color=#FF9A1A>● Atrapados</color>  <color=#FFD700>★ Decano</color>  <color=#59D9FF>● Misiones</color>\n<color=#FF3333>● Extintores</color>  <color=#4DFF66>● Cancha</color>  ▲▼ otro piso";
+        leyenda.text = "<color=#4DFF73>^ Tú</color>  <color=#FF9A1A>o Atrapados</color>  <color=#FFD700>* Decano</color>  <color=#59D9FF>o Misiones</color>\n<color=#FF3333>o Extintores</color>  <color=#4DFF66>o Cancha</color>  ^v otro piso";
         var mm = canvasGO.AddComponent<MinimapaSimulacro>();
         Set(mm, "areaMapa", area);
         Set(mm, "titulo", tituloMapa);
