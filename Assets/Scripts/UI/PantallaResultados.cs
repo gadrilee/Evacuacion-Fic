@@ -49,9 +49,19 @@ public class PantallaResultados : MonoBehaviour
             var sb = new StringBuilder();
             sb.AppendLine(r.motivo);
             sb.AppendLine();
+            sb.AppendLine("<size=160%><b><color=#FFD700>PUNTAJE FINAL: " + r.puntaje + " pts</color></b></size>  <size=85%><color=#BBBBBB>(máximo " + r.puntajeMaximo + ")</color></size>");
+            foreach (TipoPersonaje t in PuntajePersonaje.OrdenPorPuntaje)
+            {
+                int n = r.rescatadosPorTipo != null && r.rescatadosPorTipo.TryGetValue(t, out int a) ? a : 0;
+                int tot = r.atrapadosPorTipo != null && r.atrapadosPorTipo.TryGetValue(t, out int b) ? b : 0;
+                int pts = PuntajePersonaje.Puntos(t);
+                string col = t == TipoPersonaje.Decano ? "#FFD700" : "#FFFFFF";
+                sb.AppendLine("<size=90%><color=" + col + ">" + PuntajePersonaje.Plural(t) + " ×" + pts + ": " + n + "/" + tot + "  →  <b>" + (n * pts) + " pts</b></color></size>");
+            }
+            sb.AppendLine();
             int s = Mathf.FloorToInt(r.tiempoEvacuacion);
             sb.AppendLine("Tiempo de evacuación: " + (s / 60).ToString("00") + ":" + (s % 60).ToString("00"));
-            sb.AppendLine("Personas atrapadas rescatadas: " + r.rescatadas + "/" + r.rescatadasObjetivo);
+            sb.AppendLine("Personas atrapadas rescatadas: " + r.rescatadas + "/" + r.atrapadasTotales + " (mínimo " + r.rescatadasObjetivo + ")");
             sb.AppendLine("Personas desorientadas guiadas: " + r.guiadas);
             sb.AppendLine("Personas evacuadas (NPC): " + r.evacuadosNPC + "/" + r.totalNPC);
             sb.AppendLine("Personas salvadas en total: " + (r.rescatadas + r.evacuadosNPC));

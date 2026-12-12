@@ -69,7 +69,11 @@ public class HudSimulacro : MonoBehaviour
         {
             sb.Clear();
             sb.AppendLine("<b><color=#FFD54A>MISIONES</color></b>");
-            sb.AppendLine(Check(g.PersonasRescatadas >= g.PersonasAtrapadasObjetivo) + " Rescatar atrapados: " + g.PersonasRescatadas + "/" + g.PersonasAtrapadasObjetivo);
+            sb.AppendLine("<size=125%><b><color=#FFD700>PUNTAJE: " + g.PuntajeTotal + " pts</color></b></size> <color=#BBBBBB><size=80%>(máx. " + g.PuntajeMaximo + ")</size></color>");
+            int total = Mathf.Max(g.PersonasAtrapadasTotales, g.PersonasAtrapadasObjetivo);
+            sb.AppendLine(Check(g.PersonasRescatadas >= g.PersonasAtrapadasObjetivo) + " Rescatar atrapados: " + g.PersonasRescatadas + "/" + total + " (mín. " + g.PersonasAtrapadasObjetivo + ")");
+            if (g.AtrapadosDe(TipoPersonaje.Decano) > 0)
+                sb.AppendLine("   " + Check(g.RescatadosDe(TipoPersonaje.Decano) >= g.AtrapadosDe(TipoPersonaje.Decano)) + " <color=#FFD700>★ Decano Miguel Peinado (+500)</color>");
             sb.AppendLine("<color=#9FC3FF>Misiones extra (mín. " + g.MisionesExtraObjetivo + "): " + g.MisionesExtraCompletadas + " hecha(s)</color>");
             foreach (var m in g.MisionesExtra) sb.AppendLine("   " + Check(m.Value) + " " + m.Key);
             sb.AppendLine(Check(g.Estado == EstadoSimulacro.Victoria) + " Llegar al punto de encuentro (cancha)");
@@ -88,7 +92,12 @@ public class HudSimulacro : MonoBehaviour
             textoEstado.text = sb.ToString();
         }
 
-        if (textoIndicacion != null) textoIndicacion.text = interaccion != null ? interaccion.TextoIndicacion : "";
+        if (textoIndicacion != null)
+        {
+            string ind = interaccion != null ? interaccion.TextoIndicacion : "";
+            if (ind.Length == 0 && g.EsperandoDecision) ind = "[T] Terminar y ver puntaje  ·  o vuelve por más atrapados";
+            textoIndicacion.text = ind;
+        }
         if (fondoIndicacion != null) fondoIndicacion.SetActive(textoIndicacion != null && textoIndicacion.text.Length > 0);
         if (fondoAviso != null) fondoAviso.SetActive(textoAviso != null && textoAviso.text.Length > 0);
 

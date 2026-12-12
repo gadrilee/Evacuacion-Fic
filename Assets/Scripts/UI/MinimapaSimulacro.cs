@@ -16,7 +16,7 @@ public class MinimapaSimulacro : MonoBehaviour
 
     const float XMin = -6f, XMax = 68f, ZMin = -14f, ZMax = 70f;
     static readonly Color CAtrapado = new Color(1f, 0.6f, 0.1f), CMision = new Color(0.35f, 0.85f, 1f),
-        CExtintor = new Color(1f, 0.2f, 0.2f), CCancha = new Color(0.3f, 1f, 0.4f);
+        CExtintor = new Color(1f, 0.2f, 0.2f), CCancha = new Color(0.3f, 1f, 0.4f), CDecano = new Color(1f, 0.84f, 0f);
 
     RectTransform flechaJugador;
     readonly List<Image> puntos = new List<Image>();
@@ -114,18 +114,19 @@ public class MinimapaSimulacro : MonoBehaviour
         {
             foreach (var o in guia.Objetivos)
             {
-                Color c = o.tipo == GuiaSimulacro.Tipo.Atrapado ? CAtrapado : o.tipo == GuiaSimulacro.Tipo.Mision ? CMision : o.tipo == GuiaSimulacro.Tipo.Extintor ? CExtintor : CCancha;
-                bool actual = guia.HayActual && o.nombre == guia.Actual.nombre;
+                Color c = o.destacado ? CDecano : o.tipo == GuiaSimulacro.Tipo.Atrapado ? CAtrapado : o.tipo == GuiaSimulacro.Tipo.Mision ? CMision : o.tipo == GuiaSimulacro.Tipo.Extintor ? CExtintor : CCancha;
+                bool actual = guia.HayActual && o.nombre == guia.Actual.nombre && o.posicion == guia.Actual.posicion;
                 int pisoO = GuiaSimulacro.EnEdificio(o.posicion) ? GuiaSimulacro.Piso(o.posicion.y) : -1;
                 string marca = "";
                 if (pisoO >= 0 && pisoO != pisoJ) marca = (pisoJ < 0 || pisoO > pisoJ ? "▲" : "▼") + GuiaSimulacro.Corto(pisoO);
-                Marcador(n++, AMapa(o.posicion), c, actual, marca);
+                if (o.destacado) marca = "★DECANO " + marca;
+                Marcador(n++, AMapa(o.posicion), c, actual, marca, o.destacado);
             }
         }
         for (int i = n; i < puntos.Count; i++) { puntos[i].gameObject.SetActive(false); etiquetas[i].gameObject.SetActive(false); }
     }
 
-    void Marcador(int i, Vector2 pos, Color c, bool actual, string marca)
+    void Marcador(int i, Vector2 pos, Color c, bool actual, string marca, bool destacado = false)
     {
         while (puntos.Count <= i)
         {
@@ -144,12 +145,13 @@ public class MinimapaSimulacro : MonoBehaviour
         }
         var p = puntos[i]; var e = etiquetas[i];
         p.gameObject.SetActive(true);
-        float s = actual ? 13f + Mathf.PingPong(Time.time * 14f, 7f) : 10f;
+        float s = (actual ? 13f + Mathf.PingPong(Time.time * 14f, 7f) : 10f) + (destacado ? 4f : 0f);
         p.rectTransform.sizeDelta = new Vector2(s, s);
         p.rectTransform.anchoredPosition = pos;
         p.color = actual ? Color.Lerp(c, Color.white, Mathf.PingPong(Time.time * 2f, 0.6f)) : c;
         e.gameObject.SetActive(marca.Length > 0);
         e.text = marca; e.color = c;
-        e.rectTransform.anchoredPosition = pos + new Vector2(28f, 0f);
+        e.rectTransform.sizeDelta = new Vector2(destacado ? 110f : 46f, 16f);
+        e.rectTransform.anchoredPosition = pos + new Vector2(destacado ? 60f : 28f, 0f);
     }
 }

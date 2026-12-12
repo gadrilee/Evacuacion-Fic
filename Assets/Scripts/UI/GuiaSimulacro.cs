@@ -15,6 +15,9 @@ public class GuiaSimulacro : MonoBehaviour
         public Vector3 posicion;
         public string nombre;
         public Tipo tipo;
+        public int puntos;
+        public bool destacado;   // Decano Miguel Peinado
+        public string ubicacion;
     }
 
     public static GuiaSimulacro Instancia { get; private set; }
@@ -36,7 +39,7 @@ public class GuiaSimulacro : MonoBehaviour
     PulsadorAlarma pulsador;
     PuertaCortahumo puerta;
     VerificadorAula verificador;
-    Extintor extintor;
+    Extintor[] extintores;
     NavMeshPath ruta;
     float proximo;
     float distancia;
@@ -58,10 +61,15 @@ public class GuiaSimulacro : MonoBehaviour
     void Start()
     {
         atrapados = FindObjectsByType<PersonaAtrapada>();
-        pulsador = FindFirstObjectByType<PulsadorAlarma>();
-        puerta = FindFirstObjectByType<PuertaCortahumo>();
-        verificador = FindFirstObjectByType<VerificadorAula>();
-        extintor = FindFirstObjectByType<Extintor>();
+        pulsador = FindAnyObjectByType<PulsadorAlarma>();
+        puerta = FindAnyObjectByType<PuertaCortahumo>();
+        verificador = FindAnyObjectByType<VerificadorAula>();
+        extintores = FindObjectsByType<Extintor>();
+        if (textoDetalle != null && !textoDetalle.enableAutoSizing)
+        {
+            // El detalle puede tener 3 líneas (ruta + seguidores + extintor): se ajusta al panel.
+            textoDetalle.fontSizeMax = textoDetalle.fontSize; textoDetalle.fontSizeMin = 12f; textoDetalle.enableAutoSizing = true;
+        }
         var go = new GameObject("Baliza_Objetivo");
         baliza = go.AddComponent<TextMeshPro>();
         baliza.alignment = TextAlignmentOptions.Center;
@@ -109,11 +117,14 @@ public class GuiaSimulacro : MonoBehaviour
         if (jugador == null) return;
         if (atrapados != null)
             foreach (var a in atrapados)
-                if (a != null && a.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = a.transform.position, nombre = a.NombrePersona, tipo = Tipo.Atrapado });
+                if (a != null && a.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = a.transform.position, nombre = a.NombrePersona, tipo = Tipo.Atrapado,
+                    puntos = a.Puntos, destacado = a.Tipo == TipoPersonaje.Decano, ubicacion = a.Ubicacion });
         if (pulsador != null && pulsador.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = pulsador.transform.position, nombre = "Pulsador de alarma", tipo = Tipo.Mision });
         if (verificador != null && verificador.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = verificador.transform.position, nombre = "Verificar Aula 236-12", tipo = Tipo.Mision });
         if (puerta != null && puerta.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = puerta.transform.position + new Vector3(0f, 0f, 0.8f), nombre = "Puerta cortahumo", tipo = Tipo.Mision });
-        if (extintor != null && extintor.PuedeInteractuar) Objetivos.Add(new Objetivo { posicion = extintor.transform.position, nombre = "Extintor", tipo = Tipo.Extintor });
+        if (extintores != null)
+            foreach (var e in extintores)
+                if (e != null && e.Disponible) Objetivos.Add(new Objetivo { posicion = e.transform.position, nombre = "Extintor", tipo = Tipo.Extintor });
         if (puntoEncuentro != null) Objetivos.Add(new Objetivo { posicion = puntoEncuentro.position, nombre = "Punto de encuentro (cancha)", tipo = Tipo.Cancha });
 
         HayActual = false;
@@ -129,7 +140,11 @@ public class GuiaSimulacro : MonoBehaviour
         else if (Objetivos.Exists(o => o.tipo == Tipo.Atrapado))
         {
             elegido = MasCercano(Tipo.Atrapado);
-            paso = 2; titulo = "Rescata a " + Primero(elegido.Value.nombre) + " con [E]  (" + g.PersonasRescatadas + "/" + g.PersonasAtrapadasObjetivo + ")";
+            var ob = elegido.Value;
+            paso = 2;
+            titulo = ob.destacado
+                ? "<color=#FFD700>Rescatar al " + Primero(ob.nombre) + " (+" + ob.puntos + " pts)" + (string.IsNullOrEmpty(ob.ubicacion) ? "" : " — " + ob.ubicacion) + "</color> [E]"
+                : "Rescata a " + Primero(ob.nombre) + " (+" + ob.puntos + " pts) con [E]  (" + g.PersonasRescatadas + "/" + g.PersonasAtrapadasTotales + ", mín. " + g.PersonasAtrapadasObjetivo + ")";
         }
         else if (g.MisionesExtraCompletadas < g.MisionesExtraObjetivo && Objetivos.Exists(o => o.tipo == Tipo.Mision))
         {
@@ -140,6 +155,10 @@ public class GuiaSimulacro : MonoBehaviour
         {
             elegido = Buscar(Tipo.Cancha, "");
             paso = 4; titulo = g.Estado == EstadoSimulacro.Normal ? "Espera la alarma o actívala" : "¡Sal a la CANCHA (punto de encuentro)!";
+        }
+        if (g.EsperandoDecision)
+        {
+            titulo = "En la cancha: [T] terminar (PUNTAJE " + g.PuntajeTotal + ") o vuelve por más atrapados";
         }
         if (elegido == null) { Escribir("", ""); return; }
         Actual = elegido.Value; HayActual = true;
@@ -155,10 +174,25 @@ public class GuiaSimulacro : MonoBehaviour
         else
             detalle = "Sigue la flecha" + (pisoO >= 0 ? " · " + NombrePiso(pisoO) : " · Exterior");
         detalle += "  ·  <b>" + Mathf.RoundToInt(distancia) + " m</b>";
+        // Extintor más cercano cuando hace falta (sin extintor en la mano o con poca carga).
+        Extintor enMano = Extintor.EnMano;
+        if (g.Estado == EstadoSimulacro.Emergencia && (enMano == null || enMano.CargaNormalizada < 0.25f))
+        {
+            Objetivo? ext = MasCercano(Tipo.Extintor);
+            if (ext != null)
+            {
+                int pe = EnEdificio(ext.Value.posicion) ? Piso(ext.Value.posicion.y) : -1;
+                detalle += "\n<size=85%><color=#FF6B6B>" + (enMano == null ? "Extintor más cercano" : "Extintor casi vacío: cámbialo con [E] en el más cercano")
+                    + ": " + (pe >= 0 ? NombrePiso(pe) : "exterior") + " (" + Mathf.RoundToInt(Vector3.Distance(jugador.position, ext.Value.posicion)) + " m, punto rojo en el mapa)</color></size>";
+            }
+        }
         if (g.SeguidoresActivos > 0) detalle += "\n<color=#FFB347>" + g.SeguidoresActivos + " persona(s) te siguen: avanza sin alejarte demasiado.</color>";
         else if (paso == 1 && g.Estado == EstadoSimulacro.Normal) detalle += "\n<size=85%>La alarma sonará sola en " + Mathf.CeilToInt(g.SegundosParaAlarma) + " s si no la activas.</size>";
         Escribir("<color=#FFD54A>PASO " + paso + "/4</color>  " + titulo, detalle);
-        if (baliza != null) baliza.text = "▼\n<size=60%>" + Actual.nombre + "</size>";
+        if (baliza != null)
+            baliza.text = Actual.tipo == Tipo.Atrapado
+                ? "▼\n<size=60%>" + (Actual.destacado ? "<color=#FFD700>" : "") + Primero(Actual.nombre) + " (+" + Actual.puntos + " pts)" + (Actual.destacado ? "</color>" : "") + "</size>"
+                : "▼\n<size=60%>" + Actual.nombre + "</size>";
     }
 
     static string Primero(string nombre)
@@ -181,6 +215,7 @@ public class GuiaSimulacro : MonoBehaviour
         {
             if (o.tipo != t) continue;
             float d = Vector3.Distance(jugador.position, o.posicion) + Mathf.Abs(Piso(o.posicion.y) - pj) * 25f;
+            if (o.destacado) d -= 15f;   // el Decano Miguel Peinado vale más: se recomienda primero si está razonablemente cerca
             if (d < md) { md = d; mejor = o; }
         }
         return mejor;
