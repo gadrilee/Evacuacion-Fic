@@ -102,7 +102,7 @@ public class GestorSimulacro : MonoBehaviour
         Debug.Log("¡Empezó la emergencia! Causa: " + causa);
         alIniciarEmergencia?.Invoke();
         AlCambiarEstado?.Invoke(Estado);
-        Avisar("¡ALARMA DE INCENDIO! (" + causa + ") Rescata a los atrapados y evacúa al patio.");
+        Avisar("¡ALARMA DE INCENDIO! (" + causa + ") Rescata a los atrapados y evacúa a la cancha.");
     }
 
     void Update()
@@ -116,7 +116,7 @@ public class GestorSimulacro : MonoBehaviour
             return;
         }
 
-        // Si el jugador ya está en el patio, espera un poco a quienes lo siguen.
+        // Si el jugador ya está en la cancha, espera un poco a quienes lo siguen.
         if (jugadorEnZonaSegura)
         {
             tiempoEsperando += Time.deltaTime;

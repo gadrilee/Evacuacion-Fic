@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Punto de encuentro en el patio/cancha. Cuando el jugador entra durante la emergencia
+// Punto de encuentro en la cancha de fútbol. Cuando el jugador entra durante la emergencia
 // termina la evacuación. Las personas rescatadas usan Contiene() para saber si llegaron.
 [RequireComponent(typeof(BoxCollider))]
 public class ZonaSegura : MonoBehaviour

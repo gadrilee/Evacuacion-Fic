@@ -49,6 +49,8 @@ public class VerificadorAula : MonoBehaviour, IInteractuable
         int n = 0;
         foreach (NavMeshAgent agente in FindObjectsByType<NavMeshAgent>())
         {
+            // Solo cuentan quienes siguen dentro y aún no evacuaron (los atrapados se rescatan aparte).
+            if (agente.GetComponent<PersonaAtrapada>() != null) continue;
             if (b.Contains(agente.transform.position + Vector3.up * 0.5f)) n++;
         }
         return n;

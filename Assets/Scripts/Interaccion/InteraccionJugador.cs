@@ -7,7 +7,7 @@ public class InteraccionJugador : MonoBehaviour
 {
     [SerializeField] Camera camara;
     [SerializeField] InputActionReference accionInteractuar;
-    [SerializeField] float alcance = 2.8f;
+    [SerializeField] float alcance = 3.2f;
     [SerializeField] LayerMask capas = ~0;
 
     readonly RaycastHit[] impactos = new RaycastHit[16];
