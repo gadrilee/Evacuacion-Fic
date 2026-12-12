@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 // Luces rojas que laten durante la emergencia y bajan el sol y el cielo.
 public class LucesAlarma : MonoBehaviour
@@ -25,7 +26,14 @@ public class LucesAlarma : MonoBehaviour
         activas = true;
         if (sol != null) sol.intensity = intendidadSolEmergencia;
 
-        RenderSettings.ambientIntensity = intensidadCieloEmergencia;
+        if (RenderSettings.ambientMode == AmbientMode.Skybox) RenderSettings.ambientIntensity = intensidadCieloEmergencia;
+        else
+        {
+            // Ambiente tricolor (escenario luminoso de día): se atenúa igual para el apagón.
+            RenderSettings.ambientSkyColor *= intensidadCieloEmergencia;
+            RenderSettings.ambientEquatorColor *= intensidadCieloEmergencia;
+            RenderSettings.ambientGroundColor *= intensidadCieloEmergencia;
+        }
         DynamicGI.UpdateEnvironment();
 
         foreach (Light luz in luces)
