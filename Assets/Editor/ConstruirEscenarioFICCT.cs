@@ -208,9 +208,66 @@ public static class ConstruirEscenarioFICCT
         Mat("Ceja", new Color(0.18f, 0.11f, 0.06f));
         Mat("Mejilla", new Color(1f, 0.55f, 0.55f));
         Mat("Zapato", new Color(0.95f, 0.95f, 0.95f), 0.5f);
+        // Tipos de personaje: docentes (camisa + corbata + pantalón formal), auxiliares (credencial),
+        // limpieza (overol amarillo) y el Decano Miguel Peinado (camisa gris-celeste a cuadritos y Rolex).
+        Color[] camisasDoc = { new Color(0.97f, 0.97f, 0.97f), new Color(0.68f, 0.84f, 0.96f), new Color(0.96f, 0.92f, 0.8f), new Color(0.82f, 0.76f, 0.93f) };
+        for (int i = 0; i < camisasDoc.Length; i++) Mat("CamisaDocente" + i, camisasDoc[i], 0.3f);
+        Color[] corbatas = { new Color(0.8f, 0.08f, 0.1f), new Color(0.06f, 0.1f, 0.35f), new Color(0.45f, 0.05f, 0.12f), new Color(0.05f, 0.35f, 0.15f) };
+        for (int i = 0; i < corbatas.Length; i++) Mat("Corbata" + i, corbatas[i], 0.45f);
+        Color[] formales = { new Color(0.06f, 0.06f, 0.07f), new Color(0.24f, 0.25f, 0.27f), new Color(0.07f, 0.11f, 0.28f), new Color(0.33f, 0.22f, 0.12f) };
+        for (int i = 0; i < formales.Length; i++) Mat("PantalonFormal" + i, formales[i], 0.25f);
+        Mat("ZapatoNegro", new Color(0.05f, 0.04f, 0.04f), 0.75f);
+        Mat("Cabello", new Color(0.06f, 0.05f, 0.05f), 0.35f);
+        Mat("CabelloCafe", new Color(0.25f, 0.15f, 0.08f), 0.3f);
+        Mat("Lanyard0", new Color(0.1f, 0.3f, 0.85f), 0.3f);
+        Mat("Lanyard1", new Color(0.85f, 0.1f, 0.12f), 0.3f);
+        Mat("Credencial", new Color(0.98f, 0.98f, 0.98f), 0.6f);
+        Mat("CredencialAzul", new Color(0.05f, 0.3f, 0.8f), 0.5f);
+        Mat("OverolAmarillo", new Color(0.95f, 0.78f, 0.08f), 0.3f);
+        Mat("OverolAmarilloOscuro", new Color(0.8f, 0.6f, 0.04f), 0.3f);
+        Mat("Cinturon", new Color(0.12f, 0.1f, 0.08f), 0.5f);
+        Mat("PielDecano", new Color(0.76f, 0.56f, 0.42f), 0.35f);
+        var camisaDecano = Mat("CamisaDecano", new Color(0.84f, 0.87f, 0.90f), 0.3f);
+        camisaDecano.SetTexture("_BaseMap", TexturaCuadritos());
+        camisaDecano.mainTexture = camisaDecano.GetTexture("_BaseMap");
+        camisaDecano.SetTextureScale("_BaseMap", new Vector2(5f, 5f));
+        Mat("CamisaDecanoBolsillo", new Color(0.78f, 0.82f, 0.86f), 0.3f);
+        Mat("CuelloBlanco", Color.white, 0.4f);
+        Mat("BotonOscuro", new Color(0.12f, 0.12f, 0.14f), 0.7f);
+        Mat("PantalonDecano", new Color(0.07f, 0.09f, 0.16f), 0.25f);
+        Mat("CejaNegra", new Color(0.03f, 0.03f, 0.03f));
+        Mat("RolexOro", new Color(0.9f, 0.72f, 0.28f), 0.85f, null, 0.9f);
+        Mat("RolexAcero", new Color(0.82f, 0.83f, 0.85f), 0.85f, null, 0.9f);
+        Mat("RolexEsfera", new Color(0.02f, 0.5f, 0.28f), 0.9f, new Color(0.0f, 0.18f, 0.09f), 0.6f);
+        Mat("CartelDorado", new Color(0.12f, 0.09f, 0.02f), 0.5f);
+        Mat("CartelOscuro", new Color(0.06f, 0.07f, 0.1f), 0.4f);
+        Mat("MaderaDecano", new Color(0.24f, 0.13f, 0.06f), 0.55f);
+        Mat("CueroNegro", new Color(0.05f, 0.05f, 0.06f), 0.6f);
+        Mat("Alfombra", new Color(0.35f, 0.08f, 0.1f), 0.1f);
+        Mat("Libros0", new Color(0.6f, 0.1f, 0.1f)); Mat("Libros1", new Color(0.1f, 0.25f, 0.55f)); Mat("Libros2", new Color(0.15f, 0.45f, 0.2f));
     }
 
-    static Material Mat(string nombre, Color color, float suavidad = 0.2f, Color? emision = null)
+    // Textura de cuadritos finos para la camisa del Decano (se guarda como asset para que la escena la conserve).
+    static Texture2D TexturaCuadritos()
+    {
+        string ruta = CarpetaMateriales + "/T_CamisaCuadritos.asset";
+        var t = AssetDatabase.LoadAssetAtPath<Texture2D>(ruta);
+        if (t != null) return t;
+        t = new Texture2D(32, 32, TextureFormat.RGBA32, true) { name = "T_CamisaCuadritos", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+        for (int y = 0; y < 32; y++)
+            for (int x = 0; x < 32; x++)
+            {
+                bool linea = x % 8 == 0 || y % 8 == 0;
+                bool fina = x % 8 == 4 || y % 8 == 4;
+                float v = linea ? 0.8f : fina ? 0.9f : 1f;
+                t.SetPixel(x, y, new Color(v, v, v * 1.0f, 1f));
+            }
+        t.Apply(true);
+        AssetDatabase.CreateAsset(t, ruta);
+        return t;
+    }
+
+    static Material Mat(string nombre, Color color, float suavidad = 0.2f, Color? emision = null, float metalico = 0f)
     {
         string ruta = CarpetaMateriales + "/M_" + nombre + ".mat";
         Material m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
@@ -224,6 +281,7 @@ public static class ConstruirEscenarioFICCT
         m.SetColor("_BaseColor", color);
         m.color = color;
         m.SetFloat("_Smoothness", suavidad);
+        m.SetFloat("_Metallic", metalico);
         if (emision.HasValue)
         {
             m.EnableKeyword("_EMISSION");
@@ -916,24 +974,74 @@ public static class ConstruirEscenarioFICCT
             MuroX(f, 12f, 0f, Ancho, y, M, Hueco(11f), Hueco(17f));
             MuroZ(f, 12f, 0f, 12f, y, M);
             string a = p == 2 ? "DIRECCIÓN DE CARRERA ING. INFORMÁTICA" : "DIRECCIÓN DE CARRERA REDES Y TELECOM.";
-            string b = p == 2 ? "DIRECCIÓN DE CARRERA ING. EN SISTEMAS" : "OFICINAS ADMINISTRATIVAS";
+            string b = "DIRECCIÓN DE CARRERA ING. EN SISTEMAS";
             Transform da = Grupo("Direccion_Carrera_" + p, f);
             PlacaTexto(da, a, new Vector3(11f, y + 2.62f, 12.12f), 180f, 1.55f);
-            PlacaTexto(da, b, new Vector3(17f, y + 2.62f, 12.12f), 180f, 2.4f);
-            foreach (float x in new[] { 6f, 18f })
+            if (p == 2) PlacaTexto(da, b, new Vector3(17f, y + 2.62f, 12.12f), 180f, 2.4f);
+            else OficinaDecano(f, y);   // Piso 3: X 12-24, Z 0-12
+            foreach (float x in p == 2 ? new[] { 6f, 18f } : new[] { 6f })
             {
                 CajaCentro("Escritorio", new Vector3(x, y + 0.75f, 5f), new Vector3(2.4f, 0.05f, 1.2f), "Madera", da);
                 CajaCentro("Silla_Oficina", new Vector3(x, y + 0.45f, 4f), new Vector3(0.5f, 0.08f, 0.5f), "Silla", da, false);
                 CajaCentro("Estante", new Vector3(x - 3f, y + 1f, 0.5f), new Vector3(2.5f, 2f, 0.5f), "Madera", da);
             }
             LucesSala(da, 6f, y, 0f, 12f, "Direccion_A");
-            LucesSala(da, 18f, y, 0f, 12f, "Direccion_B");
+            if (p == 2) LucesSala(da, 18f, y, 0f, 12f, "Direccion_B");
         }
         else
         {
             MuroX(f, 12f, 0f, Ancho, y, M, Hueco(11f), Hueco(19f));
             Auditorio(f, y);
         }
+    }
+
+    // Oficina del Decano (Piso 3, franja frontal X 12-24, Z 0-12; puerta desde el hall en X = 17):
+    // escritorio ejecutivo de madera oscura, sillón de cuero, dos sillas de visita, librero, escudo FICCT,
+    // alfombra y buena iluminación. El acceso (X 14-18) y la zona oeste (X 13-16) quedan libres.
+    static readonly Vector3 PosDecanoLocal = new Vector3(14.6f, 0f, 7.6f);
+    static void OficinaDecano(Transform f, float y)
+    {
+        Transform o = Grupo("Oficina_Decano", f);
+        // Placa exterior grande sobre la puerta (mira al hall) y placa interior.
+        CajaCentro("Placa_Oficina_Decano_Fondo", new Vector3(17f, y + 2.62f, 12.13f), new Vector3(3.2f, 0.5f, 0.03f), "CartelDorado", o, false);
+        var ext = Texto3D("OFICINA DECANO", new Vector3(17f, y + 2.62f, 12.16f), Quaternion.Euler(0f, 180f, 0f), 2.2f, new Color(1f, 0.84f, 0.2f), o);
+        ext.rectTransform.sizeDelta = new Vector2(3.1f, 0.46f); ext.enableAutoSizing = true; ext.fontSizeMin = 0.3f; ext.fontSizeMax = 2.4f; ext.fontStyle = FontStyles.Bold;
+        CajaCentro("Placa_Decanato_Fondo", new Vector3(20.6f, y + 2.35f, 11.87f), new Vector3(3.6f, 0.45f, 0.03f), "CartelDorado", o, false);
+        var inte = Texto3D("DECANATO — MIGUEL PEINADO", new Vector3(20.6f, y + 2.35f, 11.84f), Quaternion.identity, 1.6f, new Color(1f, 0.84f, 0.2f), o);
+        inte.rectTransform.sizeDelta = new Vector2(3.5f, 0.4f); inte.enableAutoSizing = true; inte.fontSizeMin = 0.2f; inte.fontSizeMax = 1.6f; inte.fontStyle = FontStyles.Bold;
+        // Alfombra (sin colisión).
+        Caja("Alfombra_Decano", new Vector3(16.5f, y, 2.2f), new Vector3(22.5f, y + 0.012f, 8.2f), "Alfombra", o, false);
+        // Escritorio ejecutivo (sólido: no caminable) con tablero, faldón y accesorios.
+        CajaCentro("Escritorio_Decano_Base", new Vector3(19.5f, y + 0.37f, 4.4f), new Vector3(2.4f, 0.74f, 1.0f), "MaderaDecano", o);
+        CajaCentro("Escritorio_Decano_Tablero", new Vector3(19.5f, y + 0.77f, 4.4f), new Vector3(2.7f, 0.06f, 1.2f), "MaderaDecano", o, false);
+        CajaCentro("Monitor_Decano", new Vector3(19.0f, y + 1.05f, 4.0f), new Vector3(0.6f, 0.38f, 0.04f), "Monitor", o, false);
+        CajaCentro("Carpetas_Decano", new Vector3(20.4f, y + 0.83f, 4.6f), new Vector3(0.35f, 0.06f, 0.45f), "Libros1", o, false);
+        CajaCentro("Placa_Escritorio_Decano", new Vector3(19.5f, y + 0.86f, 4.9f), new Vector3(0.45f, 0.1f, 0.04f), "RolexOro", o, false);
+        // Sillón ejecutivo de cuero detrás del escritorio.
+        CajaCentro("Silla_Ejecutiva_Asiento", new Vector3(19.5f, y + 0.25f, 3.1f), new Vector3(0.7f, 0.5f, 0.65f), "CueroNegro", o);
+        CajaCentro("Silla_Ejecutiva_Respaldo", new Vector3(19.5f, y + 0.95f, 2.75f), new Vector3(0.7f, 0.95f, 0.12f), "CueroNegro", o, false);
+        // Dos sillas de visita frente al escritorio.
+        foreach (float x in new[] { 18.8f, 20.2f })
+        {
+            CajaCentro("Silla_Visita", new Vector3(x, y + 0.23f, 5.8f), new Vector3(0.5f, 0.46f, 0.5f), "MaderaDecano", o);
+            CajaCentro("Silla_Visita_Respaldo", new Vector3(x, y + 0.75f, 6.02f), new Vector3(0.5f, 0.6f, 0.06f), "CueroNegro", o, false);
+        }
+        // Librero contra el muro este, con libros de colores.
+        CajaCentro("Estante_Librero_Decano", new Vector3(23.55f, y + 1.1f, 7.5f), new Vector3(0.5f, 2.2f, 3.2f), "MaderaDecano", o);
+        for (int k = 0; k < 4; k++)
+            for (int j = 0; j < 3; j++)
+                CajaCentro("Libros", new Vector3(23.27f, y + 0.4f + k * 0.5f, 6.3f + j * 1.1f), new Vector3(0.06f, 0.32f, 0.9f), "Libros" + ((k + j) % 3), o, false);
+        // Escudo FICCT y cuadro UAGRM en el muro oeste (X = 12), mirando hacia el interior.
+        Escudo(o, "Escudo_FICCT_Decano", new Vector3(12.13f, y + 1.9f, 4.5f), "FICCT", -90f, 1.1f);
+        Escudo(o, "Escudo_UAGRM_Decano", new Vector3(12.13f, y + 1.9f, 9.5f), "UAGRM", -90f, 0.8f);
+        // Bandera boliviana en un mástil (sin colisión) junto al librero.
+        Tubo("Mastil_Bandera", new Vector3(23.2f, y, 1.0f), new Vector3(23.2f, y + 2.2f, 1.0f), 0.04f, "Metal", o);
+        string[] franjas = { "PanoRojo", "Amarillo", "VerdeBandera" };
+        for (int k = 0; k < 3; k++)
+            CajaCentro("Bandera_Franja", new Vector3(23.2f, y + 2.05f - k * 0.14f, 1.45f), new Vector3(0.02f, 0.14f, 0.85f), franjas[k], o, false);
+        // Iluminación cálida y luminosa.
+        LucesSala(o, 18f, y, 0f, 12f, "Oficina_Decano");
+        lucesNormales.Add(Luz("Luz_Decano_Calida", new Vector3(19.5f, y + 2.6f, 5f), new Color(1f, 0.93f, 0.8f), 2.2f, 8f, o));
     }
 
     // Auditorio del Piso 4 (fotos oficiales FICCT 2026): parquet cálido en cuadros, telón rojo,
@@ -1457,6 +1565,7 @@ public static class ConstruirEscenarioFICCT
         sonido.loop = true; sonido.playOnAwake = false;
 
         var salud = j.AddComponent<SaludJugador>();
+        Set(salud, "vidaMaxima", 250f);
         Set(salud, "controlador", ctrl);
         Set(salud, "llamasEnVista", llamas);
         Set(salud, "sonidoQuemadura", sonido);
@@ -1645,10 +1754,20 @@ public static class ConstruirEscenarioFICCT
         Set(v, "zonaAula", zonaCaja);
         Set(v, "indicador", panel.GetComponent<Renderer>());
 
-        // Extintor en el pasillo del Piso 1, cerca del inicio.
-        var ext = new GameObject("Extintor");
+        // 5 extintores (uno por piso) junto a los muros con su letrero EXTINTOR. Con E se cambia
+        // el extintor vacío por uno lleno.
+        CrearExtintor(g, "Extintor_PB", new Vector3(13.6f, Y(0) + 0.6f, 41f), 90f, new Vector3(13.85f, Y(0) + 1.6f, 41f));
+        CrearExtintor(g, "Extintor_Piso1", new Vector3(13.6f, Y(1) + 0.6f, 41f), 90f, new Vector3(13.85f, Y(1) + 1.6f, 41f));
+        CrearExtintor(g, "Extintor_Piso2", new Vector3(13.6f, Y(2) + 0.6f, 41f), 90f, new Vector3(13.85f, Y(2) + 1.6f, 41f));
+        CrearExtintor(g, "Extintor_Piso3_OficinaDecano", new Vector3(20.5f, Y(3) + 0.6f, 12.4f), 180f, new Vector3(20.5f, Y(3) + 1.6f, 12.15f));
+        CrearExtintor(g, "Extintor_Piso4_Laboratorios", new Vector3(13.6f, Y(4) + 0.6f, 47f), 90f, new Vector3(13.85f, Y(4) + 1.6f, 47f));
+    }
+
+    static void CrearExtintor(Transform g, string nombre, Vector3 pos, float rotLetrero, Vector3 posLetrero)
+    {
+        var ext = new GameObject(nombre);
         ext.transform.SetParent(g, false);
-        ext.transform.position = new Vector3(13.6f, Y(1) + 0.6f, 41f);
+        ext.transform.position = pos;
         var cuerpo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         cuerpo.name = "Cilindro"; cuerpo.transform.SetParent(ext.transform, false);
         cuerpo.transform.localScale = new Vector3(0.18f, 0.3f, 0.18f);
@@ -1662,7 +1781,7 @@ public static class ConstruirEscenarioFICCT
         var e = ext.AddComponent<Extintor>();
         Set(e, "chorro", chorro);
         Set(e, "accionUsar", Accion("Attack"));
-        Texto3D("EXTINTOR", new Vector3(13.85f, Y(1) + 1.6f, 41f), Quaternion.Euler(0f, 90f, 0f), 1.5f, Color.red, g);
+        Texto3D("EXTINTOR", posLetrero, Quaternion.Euler(0f, rotLetrero, 0f), 1.5f, Color.red, g);
     }
 
     // ------------------------------------------------------------------ personas
@@ -1689,8 +1808,11 @@ public static class ConstruirEscenarioFICCT
     }
 
     // Personaje caricatura (estilo chibi/juguete) de ~1.70 m con los pies en y = 0 local:
-    // cabeza grande, ojos ovalados, 4 expresiones, polera de color propio, short/jean, brazos y piernas animados.
-    static GameObject NuevaPersona(string nombre, Vector3 pos, int color, out Transform cuerpo)
+    // cabeza grande, ojos ovalados, 4 expresiones, brazos y piernas animados. Según el tipo viste:
+    // Estudiante (polera de color + short/jean), Auxiliar de laboratorio (igual + cordón con credencial),
+    // Docente (camisa, corbata y pantalón formal en distintas combinaciones), Limpieza (overol amarillo)
+    // o el Decano Miguel Peinado (camisa gris-celeste a cuadritos, cuello blanco, pantalón oscuro y Rolex).
+    static GameObject NuevaPersona(string nombre, Vector3 pos, int color, out Transform cuerpo, TipoPersonaje tipo = TipoPersonaje.Estudiante)
     {
         var go = new GameObject(nombre);
         go.transform.position = pos;
@@ -1700,37 +1822,141 @@ public static class ConstruirEscenarioFICCT
         var col = go.AddComponent<CapsuleCollider>();   // para el rayo de interacción [E]
         col.center = new Vector3(0f, 0.85f, 0f); col.height = 1.7f; col.radius = 0.3f;
 
+        bool decano = tipo == TipoPersonaje.Decano, docente = tipo == TipoPersonaje.Docente, limpieza = tipo == TipoPersonaje.Limpieza;
         string polera = "Polera" + (color % 12), piel = "PielToon" + ((color * 7 + 1) % 4), pantalon = "Pantalon" + (color % 3);
+        string zapato = "Zapato", brazoMat = null, ceja = "Ceja";
         int expresion = color % 4;
+        if (docente) { polera = "CamisaDocente" + (color % 4); pantalon = "PantalonFormal" + ((color / 4 + color) % 4); zapato = "ZapatoNegro"; brazoMat = polera; if (expresion == 2) expresion = 3; }
+        if (limpieza) { polera = "OverolAmarillo"; pantalon = "OverolAmarillo"; zapato = "Cinturon"; }
+        if (decano) { polera = "CamisaDecano"; pantalon = "PantalonDecano"; piel = "PielDecano"; zapato = "ZapatoNegro"; ceja = "CejaNegra"; expresion = 3; }
+        if (brazoMat == null) brazoMat = piel;
+        float anchoTorso = decano ? 0.5f : 0.44f, fondoTorso = decano ? 0.36f : 0.32f, hombro = decano ? 0.28f : 0.25f;
+        float zPecho = fondoTorso / 2f;
+
         Transform c = Pivote("Cuerpo", go.transform, Vector3.zero);
-        // Piernas con pies (pivote en la cadera).
         var piernas = new Transform[2];
         for (int i = 0; i < 2; i++)
         {
             float sx = i == 0 ? -1f : 1f;
             Transform pv = Pivote(i == 0 ? "Pierna_Izq" : "Pierna_Der", c, new Vector3(sx * 0.1f, 0.56f, 0f));
             Pieza("Pierna", PrimitiveType.Capsule, pv, new Vector3(0f, -0.25f, 0f), new Vector3(0.15f, 0.25f, 0.15f), pantalon);
-            Pieza("Pie", PrimitiveType.Sphere, pv, new Vector3(0f, -0.51f, 0.05f), new Vector3(0.16f, 0.1f, 0.26f), "Zapato");
+            Pieza("Pie", PrimitiveType.Sphere, pv, new Vector3(0f, -0.51f, 0.05f), new Vector3(0.16f, 0.1f, 0.26f), zapato);
+            if (limpieza) Pieza("Bota", PrimitiveType.Cylinder, pv, new Vector3(0f, -0.43f, 0f), new Vector3(0.17f, 0.06f, 0.17f), "Cinturon");
             piernas[i] = pv;
         }
-        Pieza("Short", PrimitiveType.Capsule, c, new Vector3(0f, 0.62f, 0f), new Vector3(0.38f, 0.1f, 0.28f), pantalon);
-        Pieza("Polera", PrimitiveType.Capsule, c, new Vector3(0f, 0.9f, 0f), new Vector3(0.44f, 0.3f, 0.32f), polera);
-        Pieza("Cuello_Polera", PrimitiveType.Cylinder, c, new Vector3(0f, 1.17f, 0f), new Vector3(0.18f, 0.02f, 0.18f), polera);
+        Pieza("Short", PrimitiveType.Capsule, c, new Vector3(0f, 0.62f, 0f), new Vector3(decano ? 0.42f : 0.38f, 0.1f, decano ? 0.31f : 0.28f), pantalon);
+        Pieza("Polera", PrimitiveType.Capsule, c, new Vector3(0f, 0.9f, 0f), new Vector3(anchoTorso, decano ? 0.31f : 0.3f, fondoTorso), polera);
+        Pieza("Cuello_Polera", PrimitiveType.Cylinder, c, new Vector3(0f, 1.17f, 0f), new Vector3(0.18f, 0.02f, 0.18f), decano ? "CuelloBlanco" : polera);
         Pieza("Cuello", PrimitiveType.Cylinder, c, new Vector3(0f, 1.2f, 0f), new Vector3(0.12f, 0.04f, 0.12f), piel);
-        // Brazos (pivote en el hombro, inclinados suavemente hacia afuera).
         var brazos = new Transform[2];
         for (int i = 0; i < 2; i++)
         {
             float sx = i == 0 ? -1f : 1f;
-            Transform pv = Pivote(i == 0 ? "Brazo_Izq" : "Brazo_Der", c, new Vector3(sx * 0.25f, 1.1f, 0f), sx * 12f);
+            Transform pv = Pivote(i == 0 ? "Brazo_Izq" : "Brazo_Der", c, new Vector3(sx * hombro, 1.1f, 0f), sx * 12f);
             Pieza("Manga", PrimitiveType.Sphere, pv, new Vector3(0f, -0.06f, 0f), new Vector3(0.17f, 0.17f, 0.17f), polera);
-            Pieza("Brazo", PrimitiveType.Capsule, pv, new Vector3(0f, -0.22f, 0f), new Vector3(0.11f, 0.2f, 0.11f), piel);
+            Pieza("Brazo", PrimitiveType.Capsule, pv, new Vector3(0f, -0.22f, 0f), new Vector3(0.11f, 0.2f, 0.11f), brazoMat);
             Pieza("Mano", PrimitiveType.Sphere, pv, new Vector3(0f, -0.44f, 0f), new Vector3(0.12f, 0.12f, 0.12f), piel);
+            if (docente) Pieza("Puno_Camisa", PrimitiveType.Cylinder, pv, new Vector3(0f, -0.37f, 0f), new Vector3(0.125f, 0.02f, 0.125f), "CuelloBlanco");
             brazos[i] = pv;
         }
+
+        // ---- Vestimenta según el tipo ----
+        switch (tipo)
+        {
+            case TipoPersonaje.AuxiliarLaboratorio:
+            {
+                // Cordón (lanyard) en V sobre el pecho y credencial blanca con franja azul.
+                string cord = "Lanyard" + (color % 2);
+                Pieza("Lanyard_Izq", PrimitiveType.Cube, c, new Vector3(-0.05f, 1.05f, zPecho + 0.012f), new Vector3(0.025f, 0.2f, 0.01f), cord, -18f, -8f);
+                Pieza("Lanyard_Der", PrimitiveType.Cube, c, new Vector3(0.05f, 1.05f, zPecho + 0.012f), new Vector3(0.025f, 0.2f, 0.01f), cord, 18f, -8f);
+                Pieza("Lanyard_Nuca", PrimitiveType.Cylinder, c, new Vector3(0f, 1.165f, -0.01f), new Vector3(0.2f, 0.012f, 0.2f), cord);
+                Pieza("Credencial", PrimitiveType.Cube, c, new Vector3(0f, 0.88f, zPecho + 0.016f), new Vector3(0.12f, 0.15f, 0.012f), "Credencial");
+                Pieza("Credencial_Franja", PrimitiveType.Cube, c, new Vector3(0f, 0.93f, zPecho + 0.024f), new Vector3(0.12f, 0.035f, 0.006f), "CredencialAzul");
+                Pieza("Credencial_Foto", PrimitiveType.Cube, c, new Vector3(-0.03f, 0.865f, zPecho + 0.024f), new Vector3(0.035f, 0.045f, 0.006f), "PlacaAzul");
+                break;
+            }
+            case TipoPersonaje.Docente:
+            {
+                string corb = "Corbata" + ((color + 1) % 4);
+                Pieza("Cuello_Camisa_Izq", PrimitiveType.Cube, c, new Vector3(-0.045f, 1.165f, 0.11f), new Vector3(0.08f, 0.045f, 0.02f), polera, 28f);
+                Pieza("Cuello_Camisa_Der", PrimitiveType.Cube, c, new Vector3(0.045f, 1.165f, 0.11f), new Vector3(0.08f, 0.045f, 0.02f), polera, -28f);
+                Pieza("Corbata_Nudo", PrimitiveType.Cube, c, new Vector3(0f, 1.13f, zPecho - 0.01f), new Vector3(0.05f, 0.045f, 0.025f), corb, 0f, -20f);
+                Pieza("Corbata_Tira", PrimitiveType.Cube, c, new Vector3(0f, 0.98f, zPecho + 0.008f), new Vector3(0.055f, 0.24f, 0.012f), corb);
+                Pieza("Corbata_Punta", PrimitiveType.Cube, c, new Vector3(0f, 0.86f, zPecho + 0.006f), new Vector3(0.04f, 0.04f, 0.012f), corb, 45f);
+                Pieza("Cinturon", PrimitiveType.Cylinder, c, new Vector3(0f, 0.7f, 0f), new Vector3(0.4f, 0.022f, 0.3f), "Cinturon");
+                break;
+            }
+            case TipoPersonaje.Limpieza:
+            {
+                // Overol amarillo completo: pechera, tirantes, bolsillo y cinturón oscuro.
+                Pieza("Overol_Pechera", PrimitiveType.Cube, c, new Vector3(0f, 0.95f, zPecho + 0.004f), new Vector3(0.24f, 0.22f, 0.012f), "OverolAmarilloOscuro");
+                Pieza("Overol_Bolsillo", PrimitiveType.Cube, c, new Vector3(0f, 0.93f, zPecho + 0.012f), new Vector3(0.12f, 0.08f, 0.008f), "OverolAmarillo");
+                foreach (float sx in new[] { -1f, 1f })
+                {
+                    Pieza("Overol_Tirante", PrimitiveType.Cube, c, new Vector3(sx * 0.1f, 1.08f, zPecho - 0.02f), new Vector3(0.035f, 0.16f, 0.012f), "OverolAmarilloOscuro", 0f, -25f);
+                    Pieza("Overol_Hebilla", PrimitiveType.Cube, c, new Vector3(sx * 0.1f, 1.03f, zPecho + 0.012f), new Vector3(0.03f, 0.03f, 0.008f), "Metal");
+                }
+                Pieza("Cinturon", PrimitiveType.Cylinder, c, new Vector3(0f, 0.72f, 0f), new Vector3(0.46f, 0.025f, 0.34f), "Cinturon");
+                break;
+            }
+            case TipoPersonaje.Decano:
+            {
+                // Camisa manga corta con cuello blanco, franja de botones oscuros y bolsillo izquierdo.
+                Pieza("Cuello_Camisa_Izq", PrimitiveType.Cube, c, new Vector3(-0.05f, 1.17f, 0.12f), new Vector3(0.09f, 0.05f, 0.022f), "CuelloBlanco", 28f);
+                Pieza("Cuello_Camisa_Der", PrimitiveType.Cube, c, new Vector3(0.05f, 1.17f, 0.12f), new Vector3(0.09f, 0.05f, 0.022f), "CuelloBlanco", -28f);
+                Pieza("Franja_Botones", PrimitiveType.Cube, c, new Vector3(0f, 0.95f, zPecho + 0.004f), new Vector3(0.04f, 0.36f, 0.01f), "CamisaDecanoBolsillo");
+                for (int k = 0; k < 5; k++)
+                    Pieza("Boton", PrimitiveType.Sphere, c, new Vector3(0f, 1.1f - k * 0.075f, zPecho + 0.012f), new Vector3(0.022f, 0.022f, 0.01f), "BotonOscuro");
+                Pieza("Bolsillo_Pecho", PrimitiveType.Cube, c, new Vector3(-0.11f, 1.0f, zPecho - 0.002f), new Vector3(0.09f, 0.08f, 0.012f), "CamisaDecanoBolsillo");
+                Pieza("Cinturon", PrimitiveType.Cylinder, c, new Vector3(0f, 0.7f, 0f), new Vector3(0.44f, 0.022f, 0.33f), "Cinturon");
+                Pieza("Hebilla", PrimitiveType.Cube, c, new Vector3(0f, 0.7f, 0.165f), new Vector3(0.05f, 0.035f, 0.01f), "RolexAcero");
+                // ROLEX en la muñeca izquierda (hijo del brazo para que se mueva con él): brazalete
+                // bicolor acero/oro, caja y bisel dorados, esfera verde esmeralda, agujas, índice y corona.
+                Transform b = brazos[0];
+                Transform rolex = Pivote("Reloj_Rolex", b, new Vector3(0f, -0.365f, 0f));
+                Pieza("Rolex_Brazalete", PrimitiveType.Cylinder, rolex, Vector3.zero, new Vector3(0.13f, 0.024f, 0.13f), "RolexAcero");
+                Pieza("Rolex_Eslabon_Oro", PrimitiveType.Cylinder, rolex, Vector3.zero, new Vector3(0.135f, 0.01f, 0.135f), "RolexOro");
+                Pieza("Rolex_Caja", PrimitiveType.Cylinder, rolex, new Vector3(0f, 0f, 0.062f), new Vector3(0.1f, 0.014f, 0.1f), "RolexOro", 0f, 90f);
+                Pieza("Rolex_Bisel", PrimitiveType.Cylinder, rolex, new Vector3(0f, 0f, 0.078f), new Vector3(0.104f, 0.005f, 0.104f), "RolexOro", 0f, 90f);
+                Pieza("Rolex_Esfera", PrimitiveType.Cylinder, rolex, new Vector3(0f, 0f, 0.0815f), new Vector3(0.078f, 0.003f, 0.078f), "RolexEsfera", 0f, 90f);
+                Pieza("Rolex_Aguja_Min", PrimitiveType.Cube, rolex, new Vector3(0f, 0.013f, 0.0855f), new Vector3(0.005f, 0.03f, 0.003f), "RolexOro");
+                Pieza("Rolex_Aguja_Hora", PrimitiveType.Cube, rolex, new Vector3(0.008f, -0.004f, 0.0855f), new Vector3(0.005f, 0.022f, 0.003f), "RolexOro", 60f);
+                Pieza("Rolex_Corona_Indice", PrimitiveType.Cube, rolex, new Vector3(0f, 0.032f, 0.0855f), new Vector3(0.014f, 0.008f, 0.003f), "RolexOro");
+                Pieza("Rolex_Corona_Lateral", PrimitiveType.Cylinder, rolex, new Vector3(0.056f, 0f, 0.062f), new Vector3(0.018f, 0.008f, 0.018f), "RolexOro", 90f);
+                break;
+            }
+        }
+
         // Cabeza grande con cara mirando a +Z.
         Transform cab = Pivote("Cabeza", c, new Vector3(0f, 1.22f, 0f));
-        Pieza("Craneo", PrimitiveType.Sphere, cab, new Vector3(0f, 0.21f, 0f), new Vector3(0.56f, 0.52f, 0.52f), piel);
+        Pieza("Craneo", PrimitiveType.Sphere, cab, new Vector3(0f, 0.21f, 0f), decano ? new Vector3(0.6f, 0.52f, 0.53f) : new Vector3(0.56f, 0.52f, 0.52f), piel);
+        if (decano)
+        {
+            // Cabello negro corto, ligeramente ondulado: casquete + ondas arriba + laterales + nuca.
+            Pieza("Cabello_Casquete", PrimitiveType.Sphere, cab, new Vector3(0f, 0.38f, -0.04f), new Vector3(0.62f, 0.26f, 0.53f), "Cabello");
+            float[,] ondas = { { -0.17f, 0.47f, 0.1f }, { -0.06f, 0.49f, 0.13f }, { 0.06f, 0.49f, 0.12f }, { 0.17f, 0.47f, 0.09f }, { -0.12f, 0.5f, -0.04f }, { 0.0f, 0.51f, -0.02f }, { 0.12f, 0.5f, -0.05f }, { -0.06f, 0.48f, -0.16f }, { 0.07f, 0.48f, -0.16f } };
+            for (int k = 0; k < ondas.GetLength(0); k++)
+                Pieza("Cabello_Onda", PrimitiveType.Sphere, cab, new Vector3(ondas[k, 0], ondas[k, 1], ondas[k, 2]), new Vector3(0.17f, 0.11f, 0.16f), "Cabello");
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                Pieza("Cabello_Lateral", PrimitiveType.Sphere, cab, new Vector3(sx * 0.282f, 0.29f, -0.04f), new Vector3(0.06f, 0.17f, 0.32f), "Cabello");
+                Pieza("Oreja", PrimitiveType.Sphere, cab, new Vector3(sx * 0.3f, 0.2f, -0.01f), new Vector3(0.05f, 0.1f, 0.07f), piel);
+            }
+            Pieza("Cabello_Nuca", PrimitiveType.Sphere, cab, new Vector3(0f, 0.28f, -0.2f), new Vector3(0.5f, 0.28f, 0.16f), "Cabello");
+            Pieza("Nariz", PrimitiveType.Sphere, cab, new Vector3(0f, 0.18f, 0.255f), new Vector3(0.06f, 0.06f, 0.05f), piel);
+        }
+        else if (limpieza)
+        {
+            Pieza("Gorra", PrimitiveType.Sphere, cab, new Vector3(0f, 0.43f, -0.01f), new Vector3(0.58f, 0.22f, 0.54f), "OverolAmarillo");
+            Pieza("Visera", PrimitiveType.Cube, cab, new Vector3(0f, 0.38f, 0.27f), new Vector3(0.32f, 0.02f, 0.16f), "OverolAmarilloOscuro");
+        }
+        else if (docente)
+        {
+            string pelo = color % 3 == 0 ? "CabelloCafe" : "Cabello";
+            Pieza("Cabello_Casquete", PrimitiveType.Sphere, cab, new Vector3(0f, 0.38f, -0.05f), new Vector3(0.58f, 0.25f, 0.5f), pelo);
+            Pieza("Cabello_Raya", PrimitiveType.Sphere, cab, new Vector3(-0.08f, 0.46f, 0.08f), new Vector3(0.3f, 0.1f, 0.2f), pelo, -10f);
+            Pieza("Cabello_Nuca", PrimitiveType.Sphere, cab, new Vector3(0f, 0.27f, -0.19f), new Vector3(0.48f, 0.26f, 0.15f), pelo);
+        }
         float yo = 0.24f, ze = 0.235f;
         foreach (float sx in new[] { -1f, 1f })
         {
@@ -1738,24 +1964,32 @@ public static class ConstruirEscenarioFICCT
             Pieza("Brillo_Ojo", PrimitiveType.Sphere, cab, new Vector3(sx * 0.1f + 0.012f, yo + 0.025f, ze + 0.02f), new Vector3(0.022f, 0.022f, 0.01f), "Zapato");
             float rotCeja = expresion == 2 ? -sx * 22f : expresion == 1 ? sx * 8f : 0f;
             float yCeja = expresion == 1 ? yo + 0.12f : yo + 0.095f;
-            if (expresion != 0) Pieza("Ceja", PrimitiveType.Cube, cab, new Vector3(sx * 0.1f, yCeja, ze - 0.005f), new Vector3(0.08f, 0.016f, 0.02f), "Ceja", rotCeja);
-            if (expresion == 0 || expresion == 3) Pieza("Mejilla", PrimitiveType.Sphere, cab, new Vector3(sx * 0.17f, yo - 0.08f, 0.2f), new Vector3(0.07f, 0.04f, 0.03f), "Mejilla");
+            if (decano) Pieza("Ceja", PrimitiveType.Cube, cab, new Vector3(sx * 0.1f, yCeja, ze - 0.003f), new Vector3(0.1f, 0.026f, 0.022f), ceja, -sx * 5f);
+            else if (expresion != 0) Pieza("Ceja", PrimitiveType.Cube, cab, new Vector3(sx * 0.1f, yCeja, ze - 0.005f), new Vector3(0.08f, 0.016f, 0.02f), ceja, rotCeja);
+            if (!decano && (expresion == 0 || expresion == 3)) Pieza("Mejilla", PrimitiveType.Sphere, cab, new Vector3(sx * 0.17f, yo - 0.08f, 0.2f), new Vector3(0.07f, 0.04f, 0.03f), "Mejilla");
         }
         float yb = yo - 0.11f;
-        switch (expresion)
+        if (decano)
         {
-            case 0: // alegre: sonrisa pequeña curva
+            // Expresión serena y distinguida: boca recta con leve sonrisa en las comisuras.
+            Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb - 0.01f, ze - 0.01f), new Vector3(0.09f, 0.016f, 0.02f), "Boca");
+            Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(-0.052f, yb - 0.004f, ze - 0.012f), new Vector3(0.025f, 0.014f, 0.02f), "Boca", -20f);
+            Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0.052f, yb - 0.004f, ze - 0.012f), new Vector3(0.025f, 0.014f, 0.02f), "Boca", 20f);
+        }
+        else switch (expresion)
+        {
+            case 0:
                 Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb - 0.012f, ze - 0.01f), new Vector3(0.06f, 0.018f, 0.02f), "Boca");
                 Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(-0.04f, yb, ze - 0.012f), new Vector3(0.035f, 0.018f, 0.02f), "Boca", -30f);
                 Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0.04f, yb, ze - 0.012f), new Vector3(0.035f, 0.018f, 0.02f), "Boca", 30f);
                 break;
-            case 1: // sorprendido: boca en "O"
+            case 1:
                 Pieza("Boca", PrimitiveType.Sphere, cab, new Vector3(0f, yb - 0.01f, ze - 0.005f), new Vector3(0.06f, 0.07f, 0.03f), "Boca");
                 break;
-            case 2: // preocupado/asustado: cejas inclinadas y boca chiquita torcida
+            case 2:
                 Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb, ze - 0.01f), new Vector3(0.07f, 0.016f, 0.02f), "Boca", 10f);
                 break;
-            default: // neutro/simpático: cejas rectas y boca recta
+            default:
                 Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb, ze - 0.01f), new Vector3(0.08f, 0.016f, 0.02f), "Boca");
                 break;
         }
@@ -1766,6 +2000,33 @@ public static class ConstruirEscenarioFICCT
         Set(anim, "cabeza", cab);
         cuerpo = c;
         return go;
+    }
+
+    // Tipo de cada una de las 24 personas que evacúan: mayoría estudiantes, 4 docentes,
+    // 4 auxiliares de laboratorio con credencial y 3 del personal de limpieza.
+    static TipoPersonaje TipoNPC(int n)
+    {
+        if (n == 5 || n == 14 || n == 22) return TipoPersonaje.Limpieza;
+        if (n % 6 == 1) return TipoPersonaje.Docente;
+        if (n % 6 == 3) return TipoPersonaje.AuxiliarLaboratorio;
+        return TipoPersonaje.Estudiante;
+    }
+
+    // Cartel flotante con nombre y puntos (mira siempre a la cámara desde PersonaAtrapada).
+    static Transform Cartel(Transform padre, string texto, bool dorado)
+    {
+        var t = new GameObject("Cartel_Puntaje").transform;
+        t.SetParent(padre, false);
+        t.localPosition = new Vector3(0f, dorado ? 2.75f : 2.65f, 0f);
+        float ancho = dorado ? 2.9f : 2.2f;
+        var fondo = CajaCentro("Cartel_Fondo", Vector3.zero, new Vector3(ancho, dorado ? 0.5f : 0.34f, 0.02f), dorado ? "CartelDorado" : "CartelOscuro", t, false);
+        fondo.transform.localPosition = new Vector3(0f, 0f, 0.02f);
+        var tx = Texto3D(texto, Vector3.zero, Quaternion.identity, dorado ? 2.4f : 1.6f, dorado ? new Color(1f, 0.84f, 0.1f) : new Color(1f, 0.75f, 0.35f), t);
+        tx.transform.localPosition = Vector3.zero; tx.transform.localRotation = Quaternion.identity;
+        tx.rectTransform.sizeDelta = new Vector2(ancho - 0.1f, dorado ? 0.46f : 0.32f);
+        tx.enableAutoSizing = true; tx.fontSizeMin = 0.2f; tx.fontSizeMax = dorado ? 2.4f : 1.6f; tx.fontStyle = FontStyles.Bold;
+        tx.textWrappingMode = TextWrappingModes.NoWrap;
+        return t;
     }
 
     static GameObject Indicador(Transform padre)
@@ -1801,7 +2062,8 @@ public static class ConstruirEscenarioFICCT
                 var a = amb[(i * 2 + piso) % amb.Count];
                 Vector3 pos = new Vector3(a.oeste ? 8.8f : 15.2f, Y(piso), Mathf.Lerp(a.z0 + 1f, a.z1 - 1f, (float)rnd.NextDouble()));
                 if (i >= 3) pos = new Vector3(11.5f + (float)rnd.NextDouble(), Y(piso), 27f + (float)rnd.NextDouble() * 34f);
-                var go = NuevaPersona("Persona_" + NombrePiso[piso] + "_" + (i + 1), pos, n, out Transform cuerpo);
+                TipoPersonaje tipoNpc = TipoNPC(n);
+                var go = NuevaPersona("Persona_" + NombrePiso[piso] + "_" + (i + 1) + "_" + tipoNpc, pos, n, out Transform cuerpo, tipoNpc);
                 go.transform.SetParent(g, true);
                 var pe = go.AddComponent<PersonaEvacuando>();
                 bool desorientada = (piso == 2 && i == 1) || (piso == 4 && i == 3);
@@ -1825,23 +2087,32 @@ public static class ConstruirEscenarioFICCT
     static void CrearAtrapados(Transform encuentro)
     {
         var g = new GameObject("PersonasAtrapadas").transform;
-        // Posiciones en zonas libres del NavMesh (pasillos entre mesas, fondo del aula, centro del baño).
-        var datos = new (string id, Vector3 pos, string nombre)[]
+        // 7 rescatables de los 5 tipos, en zonas libres del NavMesh. Mínimo 3 para ganar; rescatar a todos da el máximo.
+        var datos = new (string id, Vector3 pos, string nombre, TipoPersonaje tipo, string ubicacion, int color)[]
         {
-            ("BanoMujeres_Piso1", new Vector3(18.5f, Y(1), 62f), "Ana (tobillo lesionado en el baño de mujeres del Piso 1)"),
-            ("Aula_236-25", new Vector3(23.0f, Y(2), 41f), "Luis (atrapado bajo un estante, Aula 236-25 del Piso 2)"),
-            ("LabComputo1_Piso4", new Vector3(3.6f, Y(4), 30f), "Docente Rosa (intoxicada por humo, Lab. de Cómputo 1 del Piso 4)"),
+            ("Decano_OficinaDecano_Piso3", new Vector3(PosDecanoLocal.x, Y(3), PosDecanoLocal.z), "Decano Miguel Peinado (atrapado en la Oficina Decano del Piso 3)", TipoPersonaje.Decano, "Oficina Decano, Piso 3", 3),
+            ("Docente_Rosa_LabComputo1_Piso4", new Vector3(3.6f, Y(4), 30f), "Docente Rosa (intoxicada por humo, Lab. de Cómputo 1 del Piso 4)", TipoPersonaje.Docente, "Lab. de Cómputo 1, Piso 4", 26),
+            ("Docente_Carlos_SalaDocentes_PB", new Vector3(15.6f, Y(0), 4.5f), "Docente Carlos (desmayado en la Sala de Docentes, Planta Baja)", TipoPersonaje.Docente, "Sala de Docentes, Planta Baja", 7),
+            ("Auxiliar_Mateo_LabComputo2_Piso4", new Vector3(3.6f, Y(4), 47f), "Auxiliar Mateo (atrapado en el Lab. de Cómputo 2 del Piso 4)", TipoPersonaje.AuxiliarLaboratorio, "Lab. de Cómputo 2, Piso 4", 9),
+            ("Limpieza_Jorge_BanoHombres_Piso1", new Vector3(5.5f, Y(1), 62f), "Sr. Jorge (limpieza, resbaló en el baño de hombres del Piso 1)", TipoPersonaje.Limpieza, "Baño de hombres, Piso 1", 5),
+            ("Estudiante_Luis_Aula236-25", new Vector3(23.0f, Y(2), 41f), "Luis (atrapado bajo un estante, Aula 236-25 del Piso 2)", TipoPersonaje.Estudiante, "Aula 236-25, Piso 2", 27),
+            ("Estudiante_Ana_BanoMujeres_Piso1", new Vector3(18.5f, Y(1), 62f), "Ana (tobillo lesionado en el baño de mujeres del Piso 1)", TipoPersonaje.Estudiante, "Baño de mujeres, Piso 1", 25),
         };
-        int i = 0;
         foreach (var d in datos)
         {
-            var go = NuevaPersona("Atrapada_" + d.id, d.pos, 25 + i * 2, out Transform cuerpo);
+            var go = NuevaPersona("Atrapada_" + d.id, d.pos, d.color, out Transform cuerpo, d.tipo);
             go.transform.SetParent(g, true);
+            if (d.tipo == TipoPersonaje.Decano) go.transform.rotation = Quaternion.Euler(0f, 150f, 0f);   // mira hacia la puerta
             var pa = go.AddComponent<PersonaAtrapada>();
             Set(pa, "nombrePersona", d.nombre);
+            Set(pa, "tipo", (int)d.tipo);
+            Set(pa, "ubicacion", d.ubicacion);
             Set(pa, "indicadorAyuda", Indicador(go.transform));
+            int i0 = d.nombre.IndexOf(" (");
+            string corto = i0 > 0 ? d.nombre.Substring(0, i0) : d.nombre;
+            bool dec = d.tipo == TipoPersonaje.Decano;
+            Set(pa, "cartel", Cartel(go.transform, (dec ? "DECANO MIGUEL PEINADO" : corto.ToUpper()) + " (+" + PuntajePersonaje.Puntos(d.tipo) + " pts)", dec));
             Set(pa, "puntoEncuentro", encuentro);
-            i++;
         }
     }
 
@@ -1938,9 +2209,9 @@ public static class ConstruirEscenarioFICCT
         Vector2 pad = new Vector2(-32f, -24f);
 
         // 1) Arriba-izquierda: misiones.
-        var pMis = Panel("Panel_Misiones", c, arribaIzq, new Vector2(300f, -190f), new Vector2(560f, 340f));
-        var misiones = TextoUI("Texto_Misiones", pMis.transform, full0, full1, Vector2.zero, pad, 23f, TextAlignmentOptions.TopLeft);
-        misiones.lineSpacing = 18f; misiones.textWrappingMode = TextWrappingModes.Normal; misiones.overflowMode = TextOverflowModes.Truncate;
+        var pMis = Panel("Panel_Misiones", c, arribaIzq, new Vector2(300f, -225f), new Vector2(560f, 410f));
+        var misiones = TextoUI("Texto_Misiones", pMis.transform, full0, full1, Vector2.zero, pad, 22f, TextAlignmentOptions.TopLeft);
+        misiones.lineSpacing = 8f; misiones.textWrappingMode = TextWrappingModes.Normal; misiones.overflowMode = TextOverflowModes.Truncate;
 
         // 2) Arriba-centro: tiempo + banner + guía con flecha.
         var pTiempo = Panel("Panel_Tiempo", c, arribaCentro, new Vector2(0f, -40f), new Vector2(720f, 58f));
@@ -1953,22 +2224,25 @@ public static class ConstruirEscenarioFICCT
         tituloGuia.text = "<color=#9FC3FF><b>SIGUIENTE PASO</b></color>";
         var paso = TextoUI("Texto_Paso", pGuia.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(45f, -48f), new Vector2(-130f, 36f), 25f, TextAlignmentOptions.Left);
         paso.fontStyle = FontStyles.Bold; paso.textWrappingMode = TextWrappingModes.NoWrap; paso.overflowMode = TextOverflowModes.Ellipsis;
+        paso.enableAutoSizing = true; paso.fontSizeMin = 15f; paso.fontSizeMax = 25f;
         var detalleGuia = TextoUI("Texto_DetalleGuia", pGuia.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(45f, 26f), new Vector2(-130f, 48f), 19f, TextAlignmentOptions.TopLeft);
         detalleGuia.lineSpacing = 6f;
+        detalleGuia.enableAutoSizing = true; detalleGuia.fontSizeMin = 12f; detalleGuia.fontSizeMax = 19f;
         var fondoFlecha = Imagen("Fondo_Flecha", pGuia.transform, new Color(1f, 0.83f, 0.2f, 0.18f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(55f, 0f), new Vector2(90f, 90f));
         fondoFlecha.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
         var flecha = UI("Flecha_Guia", fondoFlecha.transform, centro, centro, Vector2.zero, new Vector2(64f, 64f));
 
         // 3) Abajo-izquierda: vida + postura + controles.
         var pVida = Panel("Panel_Vida", c, abajoIzq, new Vector2(250f, 125f), new Vector2(460f, 210f));
-        TextoUI("Etiqueta_Vida", pVida.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -22f), new Vector2(110f, 30f), 22f, TextAlignmentOptions.Left).text = "<b>VIDA</b>";
+        var textoVida = TextoUI("Etiqueta_Vida", pVida.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(100f, -22f), new Vector2(170f, 30f), 20f, TextAlignmentOptions.Left);
+        textoVida.text = "<b>VIDA: 250/250</b>";
         var sliderGO = DefaultControls.CreateSlider(new DefaultControls.Resources());
         sliderGO.name = "Barra_Vida";
         var srt = sliderGO.GetComponent<RectTransform>();
         srt.SetParent(pVida.transform, false);
         srt.anchorMin = srt.anchorMax = new Vector2(0f, 1f);
-        srt.anchoredPosition = new Vector2(275f, -22f);
-        srt.sizeDelta = new Vector2(320f, 22f);
+        srt.anchoredPosition = new Vector2(310f, -22f);
+        srt.sizeDelta = new Vector2(250f, 22f);
         var slider = sliderGO.GetComponent<Slider>();
         slider.interactable = false;
         if (slider.handleRect != null) slider.handleRect.gameObject.SetActive(false);
@@ -1991,7 +2265,7 @@ public static class ConstruirEscenarioFICCT
         tituloMapa.fontStyle = FontStyles.Bold; tituloMapa.text = "MAPA";
         var area = UI("Area_Mapa", pMapa.transform, centro, centro, new Vector2(0f, 12f), new Vector2(270f, 300f));
         var leyenda = TextoUI("Leyenda_Mapa", pMapa.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-16f, 40f), 14f, TextAlignmentOptions.Center);
-        leyenda.text = "<color=#4DFF73>▲ Tú</color>  <color=#FF9A1A>● Atrapados</color>  <color=#59D9FF>● Misiones</color>\n<color=#FF3333>● Extintor</color>  <color=#4DFF66>● Cancha</color>  ▲▼ otro piso";
+        leyenda.text = "<color=#4DFF73>▲ Tú</color>  <color=#FF9A1A>● Atrapados</color>  <color=#FFD700>★ Decano</color>  <color=#59D9FF>● Misiones</color>\n<color=#FF3333>● Extintores</color>  <color=#4DFF66>● Cancha</color>  ▲▼ otro piso";
         var mm = canvasGO.AddComponent<MinimapaSimulacro>();
         Set(mm, "areaMapa", area);
         Set(mm, "titulo", tituloMapa);
@@ -2022,20 +2296,22 @@ public static class ConstruirEscenarioFICCT
 
         var salud = jugador.GetComponent<SaludJugador>();
         Set(salud, "barraVida", slider);
+        Set(salud, "textoVida", textoVida);
         Set(salud, "pantallaRoja", roja);
         Set(salud, "pantallaHumo", humo);
 
         // Pantalla de resultados.
         var panel = Imagen("Panel_Resultados", c, new Color(0f, 0f, 0f, 0.85f), full0, full1, Vector2.zero, Vector2.zero);
         panel.raycastTarget = true;
-        var titulo = TextoUI("Titulo_Resultado", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), new Vector2(1000f, 120f), 90f, TextAlignmentOptions.Center);
-        var detalle = TextoUI("Detalle_Resultado", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(1100f, 440f), 28f, TextAlignmentOptions.Top);
+        var titulo = TextoUI("Titulo_Resultado", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 400f), new Vector2(1000f, 110f), 84f, TextAlignmentOptions.Center);
+        var detalle = TextoUI("Detalle_Resultado", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(1300f, 660f), 24f, TextAlignmentOptions.Top);
+        detalle.enableAutoSizing = true; detalle.fontSizeMin = 14f; detalle.fontSizeMax = 24f;
         var botonGO = TMP_DefaultControls.CreateButton(new TMP_DefaultControls.Resources());
         botonGO.name = "Boton_Reiniciar";
         var brt = botonGO.GetComponent<RectTransform>();
         brt.SetParent(panel.transform, false);
         brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0.5f);
-        brt.anchoredPosition = new Vector2(0f, -300f);
+        brt.anchoredPosition = new Vector2(0f, -400f);
         brt.sizeDelta = new Vector2(320f, 70f);
         var btxt = botonGO.GetComponentInChildren<TMP_Text>();
         btxt.text = "REINICIAR (R)"; btxt.fontSize = 32f; btxt.color = Color.black;
