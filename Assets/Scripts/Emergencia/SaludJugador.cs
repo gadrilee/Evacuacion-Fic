@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -9,7 +10,7 @@ using UnityEngine.UI;
 public class SaludJugador : MonoBehaviour
 {
     [Header("Vida")]
-    [SerializeField] float vidaMaxima = 100f;
+    [SerializeField] float vidaMaxima = 250f;
     [SerializeField] float danoPorSegundo = 20f;
     [SerializeField] float segundosEnLlamas = 2f;   // sigue ardiendo un rato después de salir del fuego
 
@@ -20,6 +21,7 @@ public class SaludJugador : MonoBehaviour
     [Header("Referencias")]
     [SerializeField] ControladorPrimeraPersona controlador;
     [SerializeField] Slider barraVida;
+    [SerializeField] TMP_Text textoVida;
     [SerializeField] Image pantallaRoja;
     [SerializeField] ParticleSystem llamasEnVista;
     [SerializeField] AudioSource sonidoQuemadura;
@@ -46,6 +48,7 @@ public class SaludJugador : MonoBehaviour
             barraVida.maxValue = vidaMaxima;
             barraVida.value = vida;
         }
+        ActualizarTextoVida();
         if (mensajeFinal != null) mensajeFinal.SetActive(false);
     }
  
@@ -93,6 +96,7 @@ public class SaludJugador : MonoBehaviour
         tiempoSinHumo += Time.deltaTime;
 
         if (barraVida != null) barraVida.value = vida;
+        ActualizarTextoVida();
         if (vida <= 0f)
         {
             Perder(ardiendo ? "Te quemaste: el fuego te alcanzó." : "Inhalaste demasiado humo. Recuerda ir agachado.");
@@ -132,6 +136,15 @@ public class SaludJugador : MonoBehaviour
         }
     }
 
+    void ActualizarTextoVida()
+    {
+        if (textoVida == null) return;
+        int v = Mathf.CeilToInt(Mathf.Max(0f, vida));
+        float pct = vidaMaxima > 0f ? vida / vidaMaxima : 0f;
+        string col = pct > 0.5f ? "#FFFFFF" : pct > 0.25f ? "#FFD54A" : "#FF5555";
+        textoVida.text = "<b>VIDA: <color=" + col + ">" + v + "/" + Mathf.RoundToInt(vidaMaxima) + "</color></b>";
+    }
+
     void MostrarHumo()
     {
         if (pantallaHumo == null) return;
@@ -147,6 +160,7 @@ public class SaludJugador : MonoBehaviour
         derrotado = true;
         vida = 0f;
         if (barraVida != null) barraVida.value = 0f;
+        ActualizarTextoVida();
         if (controlador != null) controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
         if (llamasEnVista != null) llamasEnVista.Stop();
         if (sonidoQuemadura != null) sonidoQuemadura.Stop();

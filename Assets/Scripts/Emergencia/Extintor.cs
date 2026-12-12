@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 
 // Extintor: se recoge con E, queda en la mano y con clic izquierdo (o F) rocía
 // espuma. Un rayo grueso (SphereCast) apaga los fuegos pequeños que toca.
+// Si ya llevas uno (vacío o con poca carga), E sobre otro extintor lo cambia por uno lleno (100%).
 public class Extintor : MonoBehaviour, IInteractuable
 {
     [SerializeField] ParticleSystem chorro;
@@ -23,8 +24,11 @@ public class Extintor : MonoBehaviour, IInteractuable
 
     public bool Rociando { get; private set; }
     public float CargaNormalizada => cargaSegundos > 0f ? carga / cargaSegundos : 0f;
-    public string TextoInteraccion => "Recoger extintor";
+    public string TextoInteraccion => EnMano != null && EnMano != this
+        ? "Cambiar extintor (tu carga: " + Mathf.RoundToInt(EnMano.CargaNormalizada * 100f) + "% → 100%)"
+        : "Recoger extintor";
     public bool PuedeInteractuar => !recogido;
+    public bool Disponible => !recogido;
 
     void Awake()
     {
@@ -43,7 +47,14 @@ public class Extintor : MonoBehaviour, IInteractuable
         Camera cam = jugador.GetComponentInChildren<Camera>();
         if (cam == null) return;
         camara = cam.transform;
+
+        // Cambia el extintor de la mano (vacío o con poca carga) por este, lleno.
+        Extintor anterior = EnMano;
+        bool cambio = anterior != null && anterior != this;
+        if (cambio) anterior.Descartar();
+
         recogido = true;
+        carga = cargaSegundos;
         EnMano = this;
 
         // Ya no choca con nada: pasa a ser parte de la vista del jugador.
@@ -57,8 +68,21 @@ public class Extintor : MonoBehaviour, IInteractuable
         if (accionUsar != null) accionUsar.action.Enable();
         if (GestorSimulacro.Instancia != null)
         {
-            GestorSimulacro.Instancia.Avisar("Extintor recogido: mantén clic izquierdo (o F) para rociar. Solo apaga fuegos pequeños.");
+            GestorSimulacro.Instancia.Avisar(cambio
+                ? "Cambiaste de extintor: carga al 100%. Mantén clic izquierdo (o F) para rociar."
+                : "Extintor recogido: mantén clic izquierdo (o F) para rociar. Solo apaga fuegos pequeños.");
         }
+    }
+
+    // Deja el extintor usado (se descarta) para tomar uno nuevo.
+    void Descartar()
+    {
+        if (chorro != null) chorro.Stop();
+        if (sonido != null) sonido.Stop();
+        Rociando = false;
+        if (EnMano == this) EnMano = null;
+        enabled = false;
+        Destroy(gameObject);
     }
 
     void Update()
