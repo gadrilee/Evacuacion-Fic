@@ -101,7 +101,7 @@ public static class ConstruirEscenarioFICCT
         CrearNPCs(puntoEncuentro, salidas);
         CrearAtrapados(puntoEncuentro);
         CrearIluminacionEmergencia();
-        CrearHUD(jugador);
+        CrearHUD(jugador, camara, puntoEncuentro);
 
         EditorSceneManager.MarkSceneDirty(escena);
         EditorSceneManager.SaveScene(escena, RutaEscena);
@@ -193,6 +193,21 @@ public static class ConstruirEscenarioFICCT
         Mat("Nariz", new Color(0.35f, 0.35f, 0.36f), 0.4f);
         Color[] camisas = { new Color(0.2f, 0.4f, 0.8f), new Color(0.8f, 0.2f, 0.2f), new Color(0.2f, 0.6f, 0.3f), new Color(0.9f, 0.8f, 0.2f), new Color(0.5f, 0.3f, 0.7f), new Color(0.15f, 0.15f, 0.15f) };
         for (int i = 0; i < camisas.Length; i++) Mat("Camisa" + i, camisas[i]);
+        // Personajes caricatura: poleras de colores vivos, tonos de piel cálidos y cara.
+        Color[] poleras = {
+            new Color(0.9f, 0.15f, 0.15f), new Color(0.15f, 0.4f, 0.9f), new Color(0.15f, 0.7f, 0.3f), new Color(1f, 0.85f, 0.1f),
+            new Color(1f, 0.5f, 0.05f), new Color(0.55f, 0.25f, 0.8f), new Color(0.4f, 0.8f, 1f), new Color(0.1f, 0.75f, 0.7f),
+            new Color(1f, 0.45f, 0.7f), new Color(0.6f, 0.95f, 0.2f), new Color(1f, 0.5f, 0.42f), new Color(0.95f, 0.95f, 0.95f) };
+        for (int i = 0; i < poleras.Length; i++) Mat("Polera" + i, poleras[i], 0.3f);
+        Color[] pieles = { new Color(0.96f, 0.78f, 0.62f), new Color(0.85f, 0.64f, 0.46f), new Color(0.7f, 0.5f, 0.34f), new Color(0.5f, 0.34f, 0.22f) };
+        for (int i = 0; i < pieles.Length; i++) Mat("PielToon" + i, pieles[i], 0.35f);
+        Color[] pantalones = { new Color(0.12f, 0.2f, 0.4f), new Color(0.15f, 0.15f, 0.17f), new Color(0.3f, 0.42f, 0.62f) };
+        for (int i = 0; i < pantalones.Length; i++) Mat("Pantalon" + i, pantalones[i]);
+        Mat("Ojo", new Color(0.05f, 0.04f, 0.04f), 0.9f);
+        Mat("Boca", new Color(0.35f, 0.08f, 0.08f), 0.4f);
+        Mat("Ceja", new Color(0.18f, 0.11f, 0.06f));
+        Mat("Mejilla", new Color(1f, 0.55f, 0.55f));
+        Mat("Zapato", new Color(0.95f, 0.95f, 0.95f), 0.5f);
     }
 
     static Material Mat(string nombre, Color color, float suavidad = 0.2f, Color? emision = null)
@@ -569,7 +584,7 @@ public static class ConstruirEscenarioFICCT
         zona.AddComponent<ZonaSegura>();
         var t = Texto3D("PUNTO DE ENCUENTRO", new Vector3(30.55f, 3.5f, 33f), Quaternion.Euler(0f, 90f, 0f), 6f, Color.green, g);
         t.rectTransform.sizeDelta = new Vector2(8f, 1.2f);
-        CajaCentro("Cartel_Poste", new Vector3(30.4f, 1.5f, 33f), new Vector3(0.15f, 3f, 0.15f), "Metal", g);
+        CajaCentro("Cartel_Poste", new Vector3(30.4f, 1.5f, 33f), new Vector3(0.15f, 3f, 0.15f), "Metal", g, false);
         return Punto("PuntoEncuentro", new Vector3(48f, 0.05f, 33f), g);
     }
 
@@ -1083,7 +1098,7 @@ public static class ConstruirEscenarioFICCT
     {
         float lado = oeste ? -1f : 1f;
         float z = zBorde + haciaDentro * 0.03f;
-        Caja("Puerta_Madera_Abierta", new Vector3(xMuro + lado * 0.1f, y, z - 0.025f), new Vector3(xMuro + lado * (0.1f + anchoHoja), y + 2.2f, z + 0.025f), "Madera", g, false);
+        Caja("Puerta_Madera_Abierta", new Vector3(xMuro + lado * 0.1f, y, z - 0.025f), new Vector3(xMuro + lado * (0.1f + anchoHoja), y + 2.2f, z + 0.025f), "Madera", g);
         CajaCentro("Vidrio_Vertical", new Vector3(xMuro + lado * (0.1f + anchoHoja * 0.7f), y + 1.35f, z), new Vector3(0.12f, 0.9f, 0.06f), "Vidrio", g, false);
     }
 
@@ -1306,8 +1321,9 @@ public static class ConstruirEscenarioFICCT
             var linkGO = new GameObject("NavMeshLink_" + rampa.name);
             linkGO.transform.SetParent(g, false);
             var link = linkGO.AddComponent<NavMeshLink>();
-            link.startPoint = abajo - dir.normalized * 0.3f;
-            link.endPoint = arriba + dir.normalized * 0.3f;
+            Vector3 horiz = new Vector3(0f, 0f, Mathf.Sign(dir.z));
+            link.startPoint = abajo - horiz * 0.5f;      // sobre el descanso inferior (y = Y(k))
+            link.endPoint = arriba + horiz * 0.5f;       // sobre el descanso superior (y = Y(k+1))
             link.width = 1.5f;
             link.bidirectional = true;
             foreach (float xr in new[] { carrilA ? xA1 - 0.08f : xB0 + 0.08f, carrilA ? xA0 + 0.08f : xB1 - 0.08f })
@@ -1348,16 +1364,48 @@ public static class ConstruirEscenarioFICCT
             CajaCentro("Condensador_AC", new Vector3(3f, y0 + 0.4f, 14f + i * 7f), new Vector3(0.9f, 0.8f, 0.9f), "Metal", g, false);
     }
 
+    // Palabras de objetos de mobiliario: no se puede caminar encima (sin islas de NavMesh sobre mesas).
+    static readonly string[] NoCaminable = { "Pupitre", "Asiento", "Mesa", "Silla", "Escritorio", "Estante", "Meson", "Mostrador",
+        "Rack", "Division_Cubiculo", "Caseta", "Banca", "Macetero", "Tacho", "Carroceria", "Escenario_Auditorio", "Muro", "Machon",
+        "Antepecho", "Dintel", "Baranda", "Barandal", "Columna", "Seto", "Puerta", "Cartel", "Relleno", "Tanque" };
+
     static NavMeshSurface HornearNavMesh()
     {
         var go = new GameObject("NavMesh_Surface");
         var s = go.AddComponent<NavMeshSurface>();
         s.collectObjects = CollectObjects.All;
         s.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-        s.BuildNavMesh();
+        s.overrideVoxelSize = true; s.voxelSize = 0.1f;
+        s.overrideTileSize = true; s.tileSize = 128;
+
+        // Agente fino y sin saltos ni caídas: el NavMesh nunca conecta pisos a través de una losa
+        // ni cruza muros de 20 cm; los pisos sólo se unen por las rampas de la escalera.
+        NavMeshBuildSettings st = NavMesh.GetSettingsByID(s.agentTypeID);
+        st.agentRadius = 0.35f; st.agentHeight = 1.9f; st.agentClimb = 0.35f; st.agentSlope = 35f;
+        st.ledgeDropHeight = 0f; st.maxJumpAcrossDistance = 0f;
+        st.overrideVoxelSize = true; st.voxelSize = 0.1f;
+        st.overrideTileSize = true; st.tileSize = 128;
+        st.minRegionArea = 1.5f;
+
+        var marcas = new List<NavMeshBuildMarkup>();
+        foreach (var col in raiz.GetComponentsInChildren<Collider>())
+        {
+            string n = col.gameObject.name;
+            if (NoCaminable.Any(k => n.Contains(k)))
+                marcas.Add(new NavMeshBuildMarkup { root = col.transform, overrideArea = true, area = 1, applyToChildren = true });
+        }
+        var fuentes = new List<NavMeshBuildSource>();
+        var limites = new Bounds(new Vector3(20f, 10f, 30f), new Vector3(180f, 40f, 170f));
+        NavMeshBuilder.CollectSources(limites, ~0, NavMeshCollectGeometry.PhysicsColliders, 0, marcas, fuentes);
+        fuentes.RemoveAll(f => f.component != null && f.component.GetComponent<Collider>() is Collider c && c.isTrigger);
+        var datos = NavMeshBuilder.BuildNavMeshData(st, fuentes, limites, Vector3.zero, Quaternion.identity);
+        datos.name = "NavMesh-Navegacion";
         if (!AssetDatabase.IsValidFolder("Assets/Scenes/Escenario")) AssetDatabase.CreateFolder("Assets/Scenes", "Escenario");
         AssetDatabase.DeleteAsset(RutaNavMesh);
-        if (s.navMeshData != null) AssetDatabase.CreateAsset(s.navMeshData, RutaNavMesh);
+        AssetDatabase.CreateAsset(datos, RutaNavMesh);
+        s.navMeshData = datos;
+        s.RemoveData(); s.AddData();
+        Debug.Log("[FICCT] NavMesh horneado: fuentes=" + fuentes.Count + " no caminables=" + marcas.Count);
         return s;
     }
 
@@ -1618,26 +1666,105 @@ public static class ConstruirEscenarioFICCT
     }
 
     // ------------------------------------------------------------------ personas
+    static GameObject Pieza(string n, PrimitiveType tipo, Transform padre, Vector3 pos, Vector3 esc, string mat, float rotZ = 0f, float rotX = 0f)
+    {
+        var go = GameObject.CreatePrimitive(tipo);
+        go.name = n;
+        go.transform.SetParent(padre, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = esc;
+        go.transform.localRotation = Quaternion.Euler(rotX, 0f, rotZ);
+        go.GetComponent<Renderer>().sharedMaterial = mats[mat];
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        return go;
+    }
+
+    static Transform Pivote(string n, Transform padre, Vector3 pos, float rotZ = 0f)
+    {
+        var t = new GameObject(n).transform;
+        t.SetParent(padre, false);
+        t.localPosition = pos;
+        t.localRotation = Quaternion.Euler(0f, 0f, rotZ);
+        return t;
+    }
+
+    // Personaje caricatura (estilo chibi/juguete) de ~1.70 m con los pies en y = 0 local:
+    // cabeza grande, ojos ovalados, 4 expresiones, polera de color propio, short/jean, brazos y piernas animados.
     static GameObject NuevaPersona(string nombre, Vector3 pos, int color, out Transform cuerpo)
     {
         var go = new GameObject(nombre);
         go.transform.position = pos;
+        go.transform.rotation = Quaternion.Euler(0f, (color * 47) % 360, 0f);
         var ag = go.AddComponent<NavMeshAgent>();
-        ag.radius = 0.3f; ag.height = 1.8f; ag.acceleration = 10f; ag.angularSpeed = 360f; ag.stoppingDistance = 0.3f;
-        var c = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        c.name = "Cuerpo";
-        c.transform.SetParent(go.transform, false);
-        c.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-        c.transform.localScale = new Vector3(0.5f, 0.75f, 0.35f);
-        c.GetComponent<Renderer>().sharedMaterial = mats["Camisa" + (color % 6)];
-        var cabeza = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        cabeza.name = "Cabeza";
-        cabeza.transform.SetParent(c.transform, false);
-        cabeza.transform.localPosition = new Vector3(0f, 1.15f, 0f);
-        cabeza.transform.localScale = new Vector3(0.6f, 0.4f, 0.85f);
-        cabeza.GetComponent<Renderer>().sharedMaterial = mats["Piel"];
-        Object.DestroyImmediate(cabeza.GetComponent<Collider>());
-        cuerpo = c.transform;
+        ag.radius = 0.35f; ag.height = 1.8f; ag.baseOffset = 0f; ag.acceleration = 10f; ag.angularSpeed = 360f; ag.stoppingDistance = 0.3f;
+        var col = go.AddComponent<CapsuleCollider>();   // para el rayo de interacción [E]
+        col.center = new Vector3(0f, 0.85f, 0f); col.height = 1.7f; col.radius = 0.3f;
+
+        string polera = "Polera" + (color % 12), piel = "PielToon" + ((color * 7 + 1) % 4), pantalon = "Pantalon" + (color % 3);
+        int expresion = color % 4;
+        Transform c = Pivote("Cuerpo", go.transform, Vector3.zero);
+        // Piernas con pies (pivote en la cadera).
+        var piernas = new Transform[2];
+        for (int i = 0; i < 2; i++)
+        {
+            float sx = i == 0 ? -1f : 1f;
+            Transform pv = Pivote(i == 0 ? "Pierna_Izq" : "Pierna_Der", c, new Vector3(sx * 0.1f, 0.56f, 0f));
+            Pieza("Pierna", PrimitiveType.Capsule, pv, new Vector3(0f, -0.25f, 0f), new Vector3(0.15f, 0.25f, 0.15f), pantalon);
+            Pieza("Pie", PrimitiveType.Sphere, pv, new Vector3(0f, -0.51f, 0.05f), new Vector3(0.16f, 0.1f, 0.26f), "Zapato");
+            piernas[i] = pv;
+        }
+        Pieza("Short", PrimitiveType.Capsule, c, new Vector3(0f, 0.62f, 0f), new Vector3(0.38f, 0.1f, 0.28f), pantalon);
+        Pieza("Polera", PrimitiveType.Capsule, c, new Vector3(0f, 0.9f, 0f), new Vector3(0.44f, 0.3f, 0.32f), polera);
+        Pieza("Cuello_Polera", PrimitiveType.Cylinder, c, new Vector3(0f, 1.17f, 0f), new Vector3(0.18f, 0.02f, 0.18f), polera);
+        Pieza("Cuello", PrimitiveType.Cylinder, c, new Vector3(0f, 1.2f, 0f), new Vector3(0.12f, 0.04f, 0.12f), piel);
+        // Brazos (pivote en el hombro, inclinados suavemente hacia afuera).
+        var brazos = new Transform[2];
+        for (int i = 0; i < 2; i++)
+        {
+            float sx = i == 0 ? -1f : 1f;
+            Transform pv = Pivote(i == 0 ? "Brazo_Izq" : "Brazo_Der", c, new Vector3(sx * 0.25f, 1.1f, 0f), sx * 12f);
+            Pieza("Manga", PrimitiveType.Sphere, pv, new Vector3(0f, -0.06f, 0f), new Vector3(0.17f, 0.17f, 0.17f), polera);
+            Pieza("Brazo", PrimitiveType.Capsule, pv, new Vector3(0f, -0.22f, 0f), new Vector3(0.11f, 0.2f, 0.11f), piel);
+            Pieza("Mano", PrimitiveType.Sphere, pv, new Vector3(0f, -0.44f, 0f), new Vector3(0.12f, 0.12f, 0.12f), piel);
+            brazos[i] = pv;
+        }
+        // Cabeza grande con cara mirando a +Z.
+        Transform cab = Pivote("Cabeza", c, new Vector3(0f, 1.22f, 0f));
+        Pieza("Craneo", PrimitiveType.Sphere, cab, new Vector3(0f, 0.21f, 0f), new Vector3(0.56f, 0.52f, 0.52f), piel);
+        float yo = 0.24f, ze = 0.235f;
+        foreach (float sx in new[] { -1f, 1f })
+        {
+            Pieza("Ojo", PrimitiveType.Sphere, cab, new Vector3(sx * 0.1f, yo, ze), expresion == 1 ? new Vector3(0.08f, 0.13f, 0.04f) : new Vector3(0.065f, 0.11f, 0.04f), "Ojo");
+            Pieza("Brillo_Ojo", PrimitiveType.Sphere, cab, new Vector3(sx * 0.1f + 0.012f, yo + 0.025f, ze + 0.02f), new Vector3(0.022f, 0.022f, 0.01f), "Zapato");
+            float rotCeja = expresion == 2 ? -sx * 22f : expresion == 1 ? sx * 8f : 0f;
+            float yCeja = expresion == 1 ? yo + 0.12f : yo + 0.095f;
+            if (expresion != 0) Pieza("Ceja", PrimitiveType.Cube, cab, new Vector3(sx * 0.1f, yCeja, ze - 0.005f), new Vector3(0.08f, 0.016f, 0.02f), "Ceja", rotCeja);
+            if (expresion == 0 || expresion == 3) Pieza("Mejilla", PrimitiveType.Sphere, cab, new Vector3(sx * 0.17f, yo - 0.08f, 0.2f), new Vector3(0.07f, 0.04f, 0.03f), "Mejilla");
+        }
+        float yb = yo - 0.11f;
+        switch (expresion)
+        {
+            case 0: // alegre: sonrisa pequeña curva
+                Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb - 0.012f, ze - 0.01f), new Vector3(0.06f, 0.018f, 0.02f), "Boca");
+                Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(-0.04f, yb, ze - 0.012f), new Vector3(0.035f, 0.018f, 0.02f), "Boca", -30f);
+                Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0.04f, yb, ze - 0.012f), new Vector3(0.035f, 0.018f, 0.02f), "Boca", 30f);
+                break;
+            case 1: // sorprendido: boca en "O"
+                Pieza("Boca", PrimitiveType.Sphere, cab, new Vector3(0f, yb - 0.01f, ze - 0.005f), new Vector3(0.06f, 0.07f, 0.03f), "Boca");
+                break;
+            case 2: // preocupado/asustado: cejas inclinadas y boca chiquita torcida
+                Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb, ze - 0.01f), new Vector3(0.07f, 0.016f, 0.02f), "Boca", 10f);
+                break;
+            default: // neutro/simpático: cejas rectas y boca recta
+                Pieza("Boca", PrimitiveType.Cube, cab, new Vector3(0f, yb, ze - 0.01f), new Vector3(0.08f, 0.016f, 0.02f), "Boca");
+                break;
+        }
+        var anim = go.AddComponent<AnimacionPersona>();
+        Set(anim, "cuerpo", c);
+        Set(anim, "brazoIzq", brazos[0]); Set(anim, "brazoDer", brazos[1]);
+        Set(anim, "piernaIzq", piernas[0]); Set(anim, "piernaDer", piernas[1]);
+        Set(anim, "cabeza", cab);
+        cuerpo = c;
         return go;
     }
 
@@ -1672,14 +1799,13 @@ public static class ConstruirEscenarioFICCT
             for (int i = 0; i < nPiso; i++)
             {
                 var a = amb[(i * 2 + piso) % amb.Count];
-                Vector3 pos = new Vector3(a.oeste ? 8.8f : 15.2f, Y(piso) + 0.05f, Mathf.Lerp(a.z0 + 1f, a.z1 - 1f, (float)rnd.NextDouble()));
-                if (i >= 3) pos = new Vector3(11.5f + (float)rnd.NextDouble(), Y(piso) + 0.05f, 27f + (float)rnd.NextDouble() * 34f);
+                Vector3 pos = new Vector3(a.oeste ? 8.8f : 15.2f, Y(piso), Mathf.Lerp(a.z0 + 1f, a.z1 - 1f, (float)rnd.NextDouble()));
+                if (i >= 3) pos = new Vector3(11.5f + (float)rnd.NextDouble(), Y(piso), 27f + (float)rnd.NextDouble() * 34f);
                 var go = NuevaPersona("Persona_" + NombrePiso[piso] + "_" + (i + 1), pos, n, out Transform cuerpo);
                 go.transform.SetParent(g, true);
                 var pe = go.AddComponent<PersonaEvacuando>();
                 bool desorientada = (piso == 2 && i == 1) || (piso == 4 && i == 3);
                 Set(pe, "puntoEncuentro", encuentro);
-                Set(pe, "cuerpo", cuerpo);
                 var mios = new List<Transform> { puntos[(i * 2 + piso) % amb.Count], puntos[amb.Count + (i % (puntos.Count - amb.Count))], puntos[(i * 2 + piso + 3) % amb.Count] };
                 SetArray(pe, "puntosPatrulla", mios);
                 SetArray(pe, "salidas", salidas);
@@ -1709,12 +1835,10 @@ public static class ConstruirEscenarioFICCT
         int i = 0;
         foreach (var d in datos)
         {
-            var go = NuevaPersona("Atrapada_" + d.id, d.pos + new Vector3(0f, 0.05f, 0f), 3 + i, out Transform cuerpo);
+            var go = NuevaPersona("Atrapada_" + d.id, d.pos, 25 + i * 2, out Transform cuerpo);
             go.transform.SetParent(g, true);
-            cuerpo.GetComponent<Renderer>().sharedMaterial = mats["Naranja"];
             var pa = go.AddComponent<PersonaAtrapada>();
             Set(pa, "nombrePersona", d.nombre);
-            Set(pa, "cuerpo", cuerpo);
             Set(pa, "indicadorAyuda", Indicador(go.transform));
             Set(pa, "puntoEncuentro", encuentro);
             i++;
@@ -1772,7 +1896,29 @@ public static class ConstruirEscenarioFICCT
         return t;
     }
 
-    static void CrearHUD(GameObject jugador)
+    static readonly Color FondoHUD = new Color(0.05f, 0.06f, 0.09f, 0.72f);
+
+    // Panel con fondo negro semitransparente y borde fino claro.
+    static Image Panel(string nombre, Transform padre, Vector2 ancla, Vector2 pos, Vector2 tam, Color? color = null)
+    {
+        var borde = Imagen(nombre, padre, new Color(1f, 1f, 1f, 0.18f), ancla, ancla, pos, tam);
+        var fondo = Imagen("Fondo", borde.transform, color ?? FondoHUD, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-4f, -4f));
+        return fondo;
+    }
+
+    static void MinimapaSimulacroFlecha(RectTransform padre)
+    {
+        void Parte(Vector2 pos, Vector2 size, float rot)
+        {
+            var img = Imagen("Flecha_Parte", padre, new Color(1f, 0.83f, 0.2f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
+            img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
+        }
+        Parte(new Vector2(0f, -8f), new Vector2(14f, 46f), 0f);
+        Parte(new Vector2(-11f, 11f), new Vector2(14f, 34f), -45f);
+        Parte(new Vector2(11f, 11f), new Vector2(14f, 34f), 45f);
+    }
+
+    static void CrearHUD(GameObject jugador, Camera camara, Transform puntoEncuentro)
     {
         var canvasGO = new GameObject("Canvas_HUD");
         var canvas = canvasGO.AddComponent<Canvas>();
@@ -1784,34 +1930,82 @@ public static class ConstruirEscenarioFICCT
         canvasGO.AddComponent<GraphicRaycaster>();
         Transform c = canvasGO.transform;
         Vector2 full0 = Vector2.zero, full1 = Vector2.one;
+        Vector2 arribaIzq = new Vector2(0f, 1f), arribaCentro = new Vector2(0.5f, 1f), arribaDer = new Vector2(1f, 1f), abajoIzq = Vector2.zero, centro = new Vector2(0.5f, 0.5f);
 
         var humo = Imagen("Pantalla_Humo", c, new Color(0.35f, 0.35f, 0.35f, 0f), full0, full1, Vector2.zero, Vector2.zero);
         var roja = Imagen("Pantalla_Roja", c, new Color(0.8f, 0f, 0f, 0f), full0, full1, Vector2.zero, Vector2.zero);
-        Imagen("Mira", c, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(6f, 6f));
+        Imagen("Mira", c, Color.white, centro, centro, Vector2.zero, new Vector2(6f, 6f));
+        Vector2 pad = new Vector2(-32f, -24f);
 
-        // Barra de vida (Slider).
+        // 1) Arriba-izquierda: misiones.
+        var pMis = Panel("Panel_Misiones", c, arribaIzq, new Vector2(300f, -190f), new Vector2(560f, 340f));
+        var misiones = TextoUI("Texto_Misiones", pMis.transform, full0, full1, Vector2.zero, pad, 23f, TextAlignmentOptions.TopLeft);
+        misiones.lineSpacing = 18f; misiones.textWrappingMode = TextWrappingModes.Normal; misiones.overflowMode = TextOverflowModes.Truncate;
+
+        // 2) Arriba-centro: tiempo + banner + guía con flecha.
+        var pTiempo = Panel("Panel_Tiempo", c, arribaCentro, new Vector2(0f, -40f), new Vector2(720f, 58f));
+        var tiempo = TextoUI("Texto_Tiempo", pTiempo.transform, full0, full1, Vector2.zero, new Vector2(-20f, 0f), 30f, TextAlignmentOptions.Center);
+        tiempo.fontStyle = FontStyles.Bold;
+        var banner = Imagen("Banner_Emergencia", c, new Color(0.75f, 0.02f, 0.02f, 0.88f), arribaCentro, arribaCentro, new Vector2(0f, -100f), new Vector2(720f, 50f));
+        TextoUI("Texto_Banner", banner.transform, full0, full1, Vector2.zero, Vector2.zero, 28f, TextAlignmentOptions.Center).text = "<b>¡EMERGENCIA! EVACÚA A LA CANCHA</b>";
+        var pGuia = Panel("Panel_SiguientePaso", c, arribaCentro, new Vector2(0f, -192f), new Vector2(860f, 120f));
+        var tituloGuia = TextoUI("Titulo_Guia", pGuia.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(45f, -16f), new Vector2(-130f, 26f), 17f, TextAlignmentOptions.Left);
+        tituloGuia.text = "<color=#9FC3FF><b>SIGUIENTE PASO</b></color>";
+        var paso = TextoUI("Texto_Paso", pGuia.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(45f, -48f), new Vector2(-130f, 36f), 25f, TextAlignmentOptions.Left);
+        paso.fontStyle = FontStyles.Bold; paso.textWrappingMode = TextWrappingModes.NoWrap; paso.overflowMode = TextOverflowModes.Ellipsis;
+        var detalleGuia = TextoUI("Texto_DetalleGuia", pGuia.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(45f, 26f), new Vector2(-130f, 48f), 19f, TextAlignmentOptions.TopLeft);
+        detalleGuia.lineSpacing = 6f;
+        var fondoFlecha = Imagen("Fondo_Flecha", pGuia.transform, new Color(1f, 0.83f, 0.2f, 0.18f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(55f, 0f), new Vector2(90f, 90f));
+        fondoFlecha.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+        var flecha = UI("Flecha_Guia", fondoFlecha.transform, centro, centro, Vector2.zero, new Vector2(64f, 64f));
+
+        // 3) Abajo-izquierda: vida + postura + controles.
+        var pVida = Panel("Panel_Vida", c, abajoIzq, new Vector2(250f, 125f), new Vector2(460f, 210f));
+        TextoUI("Etiqueta_Vida", pVida.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(70f, -22f), new Vector2(110f, 30f), 22f, TextAlignmentOptions.Left).text = "<b>VIDA</b>";
         var sliderGO = DefaultControls.CreateSlider(new DefaultControls.Resources());
         sliderGO.name = "Barra_Vida";
         var srt = sliderGO.GetComponent<RectTransform>();
-        srt.SetParent(c, false);
-        srt.anchorMin = srt.anchorMax = new Vector2(0f, 0f);
-        srt.anchoredPosition = new Vector2(200f, 40f);
-        srt.sizeDelta = new Vector2(320f, 24f);
+        srt.SetParent(pVida.transform, false);
+        srt.anchorMin = srt.anchorMax = new Vector2(0f, 1f);
+        srt.anchoredPosition = new Vector2(275f, -22f);
+        srt.sizeDelta = new Vector2(320f, 22f);
         var slider = sliderGO.GetComponent<Slider>();
         slider.interactable = false;
         if (slider.handleRect != null) slider.handleRect.gameObject.SetActive(false);
-        if (slider.fillRect != null) slider.fillRect.GetComponent<Image>().color = new Color(0.85f, 0.15f, 0.15f);
-        TextoUI("Etiqueta_Vida", c, Vector2.zero, Vector2.zero, new Vector2(200f, 68f), new Vector2(320f, 30f), 22f, TextAlignmentOptions.Left).text = "VIDA";
+        if (slider.fillRect != null) slider.fillRect.GetComponent<Image>().color = new Color(0.9f, 0.15f, 0.15f);
+        var estado = TextoUI("Texto_Estado", pVida.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -72f), new Vector2(-32f, 56f), 20f, TextAlignmentOptions.TopLeft);
+        var controles = TextoUI("Texto_Controles", pVida.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 40f), new Vector2(-32f, 64f), 17f, TextAlignmentOptions.BottomLeft);
+        controles.text = "<color=#FFD54A>WASD</color> mover  ·  <color=#FFD54A>Shift</color> correr  ·  <color=#FFD54A>E</color> interactuar\n<color=#FFD54A>C</color> agacharse  ·  <color=#FFD54A>Clic</color> usar extintor  ·  <color=#FFD54A>R</color> reiniciar al final";
+        controles.lineSpacing = 8f;
 
-        var misiones = TextoUI("Texto_Misiones", c, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(260f, -180f), new Vector2(500f, 340f), 22f, TextAlignmentOptions.TopLeft);
-        var tiempo = TextoUI("Texto_Tiempo", c, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(900f, 50f), 32f, TextAlignmentOptions.Center);
-        var estado = TextoUI("Texto_Estado", c, Vector2.zero, Vector2.zero, new Vector2(300f, 130f), new Vector2(520f, 80f), 22f, TextAlignmentOptions.BottomLeft);
-        var indicacion = TextoUI("Texto_Indicacion", c, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -90f), new Vector2(900f, 50f), 30f, TextAlignmentOptions.Center);
-        indicacion.color = new Color(1f, 0.92f, 0.3f);
-        var aviso = TextoUI("Texto_Aviso", c, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(1300f, 90f), 28f, TextAlignmentOptions.Center);
+        // 4) Centro-abajo: prompt [E] y avisos.
+        var fondoInd = Panel("Panel_Indicacion", c, centro, new Vector2(0f, -110f), new Vector2(760f, 56f));
+        var indicacion = TextoUI("Texto_Indicacion", fondoInd.transform, full0, full1, Vector2.zero, new Vector2(-20f, 0f), 28f, TextAlignmentOptions.Center);
+        indicacion.color = new Color(1f, 0.92f, 0.3f); indicacion.fontStyle = FontStyles.Bold;
+        var fondoAviso = Panel("Panel_Aviso", c, new Vector2(0.5f, 0f), new Vector2(0f, 250f), new Vector2(1100f, 80f));
+        var aviso = TextoUI("Texto_Aviso", fondoAviso.transform, full0, full1, Vector2.zero, new Vector2(-30f, -10f), 25f, TextAlignmentOptions.Center);
 
-        var banner = Imagen("Banner_Emergencia", c, new Color(0.8f, 0f, 0f, 0.55f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -90f), new Vector2(700f, 44f));
-        TextoUI("Texto_Banner", banner.transform, full0, full1, Vector2.zero, Vector2.zero, 28f, TextAlignmentOptions.Center).text = "¡EMERGENCIA! EVACÚA A LA CANCHA";
+        // 5) Derecha: minimapa con leyenda.
+        var pMapa = Panel("Panel_Minimapa", c, arribaDer, new Vector2(-175f, -215f), new Vector2(320f, 400f), new Color(0f, 0f, 0f, 0.75f));
+        var tituloMapa = TextoUI("Titulo_Mapa", pMapa.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -18f), new Vector2(-20f, 28f), 19f, TextAlignmentOptions.Center);
+        tituloMapa.fontStyle = FontStyles.Bold; tituloMapa.text = "MAPA";
+        var area = UI("Area_Mapa", pMapa.transform, centro, centro, new Vector2(0f, 12f), new Vector2(270f, 300f));
+        var leyenda = TextoUI("Leyenda_Mapa", pMapa.transform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-16f, 40f), 14f, TextAlignmentOptions.Center);
+        leyenda.text = "<color=#4DFF73>▲ Tú</color>  <color=#FF9A1A>● Atrapados</color>  <color=#59D9FF>● Misiones</color>\n<color=#FF3333>● Extintor</color>  <color=#4DFF66>● Cancha</color>  ▲▼ otro piso";
+        var mm = canvasGO.AddComponent<MinimapaSimulacro>();
+        Set(mm, "areaMapa", area);
+        Set(mm, "titulo", tituloMapa);
+        Set(mm, "jugador", jugador.transform);
+        Set(mm, "spritePunto", AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));
+
+        var guia = canvasGO.AddComponent<GuiaSimulacro>();
+        Set(guia, "jugador", jugador.transform);
+        Set(guia, "camara", camara.transform);
+        Set(guia, "puntoEncuentro", puntoEncuentro);
+        Set(guia, "textoPaso", paso);
+        Set(guia, "textoDetalle", detalleGuia);
+        Set(guia, "flecha", flecha);
+        MinimapaSimulacroFlecha(flecha);
 
         var hud = canvasGO.AddComponent<HudSimulacro>();
         Set(hud, "textoMisiones", misiones);
@@ -1820,6 +2014,8 @@ public static class ConstruirEscenarioFICCT
         Set(hud, "textoIndicacion", indicacion);
         Set(hud, "textoAviso", aviso);
         Set(hud, "bannerEmergencia", banner.gameObject);
+        Set(hud, "fondoIndicacion", fondoInd.transform.parent.gameObject);
+        Set(hud, "fondoAviso", fondoAviso.transform.parent.gameObject);
         Set(hud, "interaccion", jugador.GetComponent<InteraccionJugador>());
         Set(hud, "controlador", jugador.GetComponent<ControladorPrimeraPersona>());
         Set(hud, "salud", jugador.GetComponent<SaludJugador>());
