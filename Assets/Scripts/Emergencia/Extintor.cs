@@ -25,7 +25,7 @@ public class Extintor : MonoBehaviour, IInteractuable
     public bool Rociando { get; private set; }
     public float CargaNormalizada => cargaSegundos > 0f ? carga / cargaSegundos : 0f;
     public string TextoInteraccion => EnMano != null && EnMano != this
-        ? "Cambiar extintor (tu carga: " + Mathf.RoundToInt(EnMano.CargaNormalizada * 100f) + "% → 100%)"
+        ? "Cambiar extintor (tu carga: " + Mathf.RoundToInt(EnMano.CargaNormalizada * 100f) + "% -> 100%)"
         : "Recoger extintor";
     public bool PuedeInteractuar => !recogido;
     public bool Disponible => !recogido;

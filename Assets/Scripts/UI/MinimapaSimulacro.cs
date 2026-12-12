@@ -24,6 +24,7 @@ public class MinimapaSimulacro : MonoBehaviour
 
     void Start()
     {
+        LimpiarLeyenda();
         if (areaMapa == null) return;
         Rect(-6f, -12f, 0f, 0f, new Color(0.3f, 0.3f, 0.32f, 0.6f));            // parqueo/vereda
         Rect(30f, 6f, 66f, 60f, new Color(0.15f, 0.55f, 0.2f, 0.75f));            // cancha
@@ -75,6 +76,17 @@ public class MinimapaSimulacro : MonoBehaviour
         return new Vector2(Mathf.InverseLerp(XMin, XMax, p.x) * r.width, Mathf.InverseLerp(ZMin, ZMax, p.z) * r.height);
     }
 
+    // La leyenda del mapa está guardada en la escena y usa símbolos (★ ▲ ▼ ●) que la fuente
+    // LiberationSans SDF no tiene y se ven como cuadros. Se reemplazan por texto ASCII.
+    void LimpiarLeyenda()
+    {
+        foreach (TMP_Text txt in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (txt.gameObject.name != "Leyenda_Mapa") continue;
+            txt.text = txt.text.Replace("★", "*").Replace("▲▼", "^v").Replace("▲", "^").Replace("▼", "v").Replace("●", "o");
+        }
+    }
+
     void Rect(float x0, float z0, float x1, float z1, Color c)
     {
         var go = new GameObject("Plano", typeof(RectTransform));
@@ -118,8 +130,8 @@ public class MinimapaSimulacro : MonoBehaviour
                 bool actual = guia.HayActual && o.nombre == guia.Actual.nombre && o.posicion == guia.Actual.posicion;
                 int pisoO = GuiaSimulacro.EnEdificio(o.posicion) ? GuiaSimulacro.Piso(o.posicion.y) : -1;
                 string marca = "";
-                if (pisoO >= 0 && pisoO != pisoJ) marca = (pisoJ < 0 || pisoO > pisoJ ? "▲" : "▼") + GuiaSimulacro.Corto(pisoO);
-                if (o.destacado) marca = "★DECANO " + marca;
+                if (pisoO >= 0 && pisoO != pisoJ) marca = (pisoJ < 0 || pisoO > pisoJ ? "^" : "v") + GuiaSimulacro.Corto(pisoO);
+                if (o.destacado) marca = "*DECANO " + marca;
                 Marcador(n++, AMapa(o.posicion), c, actual, marca, o.destacado);
             }
         }

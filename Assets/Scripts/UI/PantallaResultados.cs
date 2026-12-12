@@ -56,7 +56,7 @@ public class PantallaResultados : MonoBehaviour
                 int tot = r.atrapadosPorTipo != null && r.atrapadosPorTipo.TryGetValue(t, out int b) ? b : 0;
                 int pts = PuntajePersonaje.Puntos(t);
                 string col = t == TipoPersonaje.Decano ? "#FFD700" : "#FFFFFF";
-                sb.AppendLine("<size=90%><color=" + col + ">" + PuntajePersonaje.Plural(t) + " ×" + pts + ": " + n + "/" + tot + "  →  <b>" + (n * pts) + " pts</b></color></size>");
+                sb.AppendLine("<size=90%><color=" + col + ">" + PuntajePersonaje.Plural(t) + " ×" + pts + ": " + n + "/" + tot + "  ->  <b>" + (n * pts) + " pts</b></color></size>");
             }
             sb.AppendLine();
             int s = Mathf.FloorToInt(r.tiempoEvacuacion);

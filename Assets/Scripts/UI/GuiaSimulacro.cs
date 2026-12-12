@@ -168,9 +168,9 @@ public class GuiaSimulacro : MonoBehaviour
         int pisoO = EnEdificio(Actual.posicion) ? Piso(Actual.posicion.y) : -1;
         string detalle;
         if (pisoJ >= 0 && pisoO >= 0 && pisoJ != pisoO)
-            detalle = (pisoO > pisoJ ? "<color=#7FD8FF>▲ Sube al " : "<color=#7FD8FF>▼ Baja a ") + NombrePiso(pisoO) + " por las ESCALERAS</color>";
+            detalle = (pisoO > pisoJ ? "<color=#7FD8FF>^ Sube al " : "<color=#7FD8FF>v Baja a ") + NombrePiso(pisoO) + " por las ESCALERAS</color>";
         else if (pisoJ > 0 && pisoO < 0)
-            detalle = "<color=#7FD8FF>▼ Baja a Planta Baja por las ESCALERAS y sal por el puente o la salida lateral</color>";
+            detalle = "<color=#7FD8FF>v Baja a Planta Baja por las ESCALERAS y sal por el puente o la salida lateral</color>";
         else
             detalle = "Sigue la flecha" + (pisoO >= 0 ? " · " + NombrePiso(pisoO) : " · Exterior");
         detalle += "  ·  <b>" + Mathf.RoundToInt(distancia) + " m</b>";
@@ -191,8 +191,8 @@ public class GuiaSimulacro : MonoBehaviour
         Escribir("<color=#FFD54A>PASO " + paso + "/4</color>  " + titulo, detalle);
         if (baliza != null)
             baliza.text = Actual.tipo == Tipo.Atrapado
-                ? "▼\n<size=60%>" + (Actual.destacado ? "<color=#FFD700>" : "") + Primero(Actual.nombre) + " (+" + Actual.puntos + " pts)" + (Actual.destacado ? "</color>" : "") + "</size>"
-                : "▼\n<size=60%>" + Actual.nombre + "</size>";
+                ? "v\n<size=60%>" + (Actual.destacado ? "<color=#FFD700>" : "") + Primero(Actual.nombre) + " (+" + Actual.puntos + " pts)" + (Actual.destacado ? "</color>" : "") + "</size>"
+                : "v\n<size=60%>" + Actual.nombre + "</size>";
     }
 
     static string Primero(string nombre)
